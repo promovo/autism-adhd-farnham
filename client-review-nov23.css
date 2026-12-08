@@ -2897,7 +2897,7 @@ body[data-page="home"] .local-reach-section .local-reach-actions{
 }
 body[data-page="home"] .local-reach-section .local-reach-actions .btn{
   width:100%!important;min-width:0!important;max-width:none!important;
-  min-height:58px!important;padding:12px 14px!important;
+  min-height:48px!important;padding:10px 14px!important;
   font-family:'DM Sans',Arial,sans-serif!important;font-size:13px!important;font-weight:700!important;
   line-height:1.35!important;letter-spacing:.065em!important;text-transform:uppercase!important;text-align:center!important;
   white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;
