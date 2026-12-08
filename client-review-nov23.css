@@ -2712,11 +2712,11 @@ body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app .s
 
 /* Farnham/local SEO content is designed as a calm site section, not a
    keyword-heavy list of artificial satellite clinics. */
-body[data-page="home"] #app > section.local-reach-section{
+body[data-page="home"] :is(#app, body) > section.local-reach-section{
   background:#E2ECDA!important;
   padding:clamp(43px,5vw,74px) clamp(19px,5vw,80px)!important;
 }
-body[data-page="home"] #app .local-reach-layout{
+body[data-page="home"] :is(#app, body) .local-reach-layout{
   display:grid!important;
   grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)!important;
   width:100%!important;
@@ -2725,7 +2725,7 @@ body[data-page="home"] #app .local-reach-layout{
   gap:clamp(24px,4vw,56px)!important;
   align-items:center!important;
 }
-body[data-page="home"] #app .local-reach-copy h2{
+body[data-page="home"] :is(#app, body) .local-reach-copy h2{
   font-family:'Outfit','DM Sans',Arial,sans-serif!important;
   font-size:clamp(1.8rem,2.8vw,2.8rem)!important;
   font-weight:500!important;
@@ -2733,21 +2733,21 @@ body[data-page="home"] #app .local-reach-copy h2{
   margin:10px 0 19px!important;
   max-width:760px!important;
 }
-body[data-page="home"] #app .local-reach-copy p,
-body[data-page="home"] #app .local-reach-detail p{
+body[data-page="home"] :is(#app, body) .local-reach-copy p,
+body[data-page="home"] :is(#app, body) .local-reach-detail p{
   font-family:'DM Sans',Arial,sans-serif!important;
   font-size:16px!important;
   line-height:1.72!important;
   margin:0 0 15px!important;
 }
-body[data-page="home"] #app .local-reach-actions{
+body[data-page="home"] :is(#app, body) .local-reach-actions{
   display:flex!important;
   gap:12px!important;
   flex-wrap:wrap!important;
   align-items:center!important;
   margin-top:24px!important;
 }
-body[data-page="home"] #app .local-reach-detail{
+body[data-page="home"] :is(#app, body) .local-reach-detail{
   box-sizing:border-box!important;
   padding:clamp(28px,3vw,42px)!important;
   background:#FDF9F3!important;
@@ -2755,25 +2755,25 @@ body[data-page="home"] #app .local-reach-detail{
   border:1px solid rgba(151,128,87,.25)!important;
   box-shadow:var(--review-shadow)!important;
 }
-body[data-page="home"] #app .local-reach-detail h3{
+body[data-page="home"] :is(#app, body) .local-reach-detail h3{
   font-family:'Outfit','DM Sans',Arial,sans-serif!important;
   font-size:clamp(1.4rem,2vw,1.85rem)!important;
   font-weight:500!important;
   line-height:1.24!important;
   margin:10px 0 15px!important;
 }
-body[data-page="home"] #app .local-reach-detail a.inline{
+body[data-page="home"] :is(#app, body) .local-reach-detail a.inline{
   color:#294B3B!important;
   font-weight:700!important;
   text-underline-offset:3px!important;
 }
 @media(max-width:850px){
-  body[data-page="home"] #app .local-reach-layout{
+  body[data-page="home"] :is(#app, body) .local-reach-layout{
     grid-template-columns:minmax(0,1fr)!important;
   }
 }
 @media(max-width:600px){
-  body[data-page="home"] #app > section.local-reach-section{
+  body[data-page="home"] :is(#app, body) > section.local-reach-section{
     padding:36px 17px!important;
   }
 }
