@@ -22,7 +22,7 @@ for(const m of entries){
   const [,path,title,desc,canonical]=m;
   if(path==='/')continue;
   const speech=path==='/ehcp-expert-witness-reports';
-  const brand=speech?'speech':originalBrandRoutes.has(path)?'legacy':'compact';
+  const brand=speech?'speech':'compact';
   const heading=title.split(' | ')[0];
   const type=speech?'ProfessionalService':'MedicalClinic';
   const name=speech?'Speech Therapy Farnham':'Autism & ADHD Assessments Farnham';
@@ -44,7 +44,7 @@ for(const m of entries){
   html=replacement(html,/<link rel="canonical" href="[^"]*">/,'<link rel="canonical" href="'+origin+canonical+'">','canonical');
   html=replacement(html,/<title>[^<]*<\/title>/,'<title>'+escape(title)+'</title>','title');
   html=replacement(html,/<script id="seo-schema" type="application\/ld\+json">[\s\S]*?<\/script>/,'<script id="seo-schema" type="application/ld+json">'+JSON.stringify(schema)+'</script>','schema');
-  html=replacement(html,/<body data-brand="legacy" data-page="home" data-review-path="\/">/,'<body data-brand="'+brand+'" data-page="inner" data-review-path="'+escape(path)+'">','body route');
+  html=replacement(html,/<body data-brand="compact" data-page="home" data-review-path="\/">/,'<body data-brand="'+brand+'" data-page="inner" data-review-path="'+escape(path)+'">','body route');
   const routeCTA=speech?'<a class="btn" href="mailto:speechtherapyfarnham@gmail.com">Email Speech Therapy Farnham</a>':'<a class="btn" href="/contact">Contact the clinic</a>';
   const main='<main id="app"><section class="page-hero"><div class="eyebrow">'+escape(name)+'</div><h1>'+escape(heading)+'</h1><p>'+escape(desc)+'</p><div class="hero-actions">'+routeCTA+'</div></section></main>';
   html=replacement(html,/<main id="app">[\s\S]*?<\/main>/,main,'main');
