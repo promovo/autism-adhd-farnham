@@ -1,0 +1,51 @@
+name: Match Nordette portrait to existing garden
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/nordette-source.png
+      - scripts/prepare_nordette_portrait.py
+      - .github/workflows/prepare-nordette.yml
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the clinic's existing portrait processing tools
+        run: pip install "rembg[cpu]==2.0.67" "Pillow>=10" requests "opencv-python-headless==4.12.0.88" "numpy>=2.0,<2.3" "scipy>=1.11,<1.16"
+      - name: Composite original photograph on the exact shared garden
+        env:
+          U2NET_HOME: ${{ github.workspace }}/.model-cache
+        run: python scripts/prepare_nordette_portrait.py
+      - name: Replace the placeholders only after the photo exists
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          home_old='<a class="clinician-card clinician-card-placeholder" href="/our-team#nordette-small" data-link><div class="clinician-initials" aria-hidden="true">NS</div>'
+          home_new='<a class="clinician-card" href="/our-team#nordette-small" data-link><img src="/images/clinicians/nordette-small.webp?v=20261208garden" alt="Nordette Small">'
+          team_old='<div class="team-profile team-profile-placeholder" id="nordette-small">'
+          team_new='<div class="team-profile" id="nordette-small">'
+          old='<div class="clinician-placeholder clinician-placeholder-initials" aria-hidden="true"><span>NS</span></div>'
+          new='<img src="/images/clinicians/nordette-small.webp?v=20261208garden" alt="Nordette Small">'
+          for filename in ['app1.js','index.html','app3.js','our-team/index.html']:
+              p=Path(filename)
+              s=p.read_text()
+              s=s.replace(home_old,home_new).replace(team_old,team_new).replace(old,new)
+              p.write_text(s)
+          for filename in ['app1.js','index.html','app3.js','our-team/index.html']:
+              assert 'nordette-small.webp?v=20261208garden' in Path(filename).read_text(),filename
+          assert Path('images/clinicians/nordette-small.webp').is_file()
+          PY
+      - name: Publish corrected photo and page references
+        run: |
+          git config user.name "promovo-review-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/clinicians/nordette-small.webp images/clinicians/nordette-review.jpg images/clinicians/portrait-metadata.json app1.js app3.js index.html our-team/index.html
+          git diff --cached --quiet || git commit -m "Use actual Nordette portrait with exact Lisa garden and standard framing"
+          git push
