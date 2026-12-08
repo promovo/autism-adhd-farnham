@@ -2930,3 +2930,15 @@ body[data-page="home"] .local-reach-section p.local-reach-medication-note{
   border-top:1px solid rgba(41,75,59,.16)!important;
   font-size:14px!important;line-height:1.6!important;color:#294B3B!important;
 }
+
+/* Homepage spacing refinements; preserve the hero's existing overall height. */
+body[data-page="home"] #app .homepage-post-support .post-support-price{
+  margin-bottom:26px!important;
+}
+body[data-page="home"] #app .mock-hero .hero-copy .hero-trust.three-items{
+  position:relative!important;top:-14px!important;
+}
+@media(max-width:760px){
+  body[data-page="home"] #app .homepage-post-support .post-support-price{margin-bottom:24px!important;}
+  body[data-page="home"] #app .mock-hero .hero-copy .hero-trust.three-items{top:-10px!important;}
+}
