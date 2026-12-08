@@ -156,8 +156,8 @@ const ehcp=`${header('Speech Therapy Farnham','Specialist Speech, Language & Com
       <p>There is no online price list; we can discuss individual requirements before proceeding.</p>
       <a class="btn btn-outline" href="mailto:speechtherapyfarnham@gmail.com?subject=Speech%20Therapy%20Farnham%20Enquiry">Email Speech Therapy Farnham</a>
     </div>
-    <form id="speech-therapy-enquiry-form" class="speech-therapy-enquiry-form" action="mailto:speechtherapyfarnham@gmail.com" method="post" enctype="text/plain">
-      <h3>Prepare your enquiry</h3>
+    <form id="speech-therapy-enquiry-form" class="speech-therapy-enquiry-form" action="https://farnham-client-portal.onrender.com/api/speech-enquiry" method="post">
+      <h3>Send your enquiry</h3>
       <label for="speech-name">Your name</label>
       <input id="speech-name" name="name" type="text" autocomplete="name" maxlength="100" required>
       <label for="speech-email">Your email address</label>
@@ -172,8 +172,11 @@ const ehcp=`${header('Speech Therapy Farnham','Specialist Speech, Language & Com
       </select>
       <label for="speech-message">Brief message</label>
       <textarea id="speech-message" name="message" rows="4" maxlength="1500" placeholder="A short summary is enough — please don't include sensitive clinical details." required></textarea>
-      <button class="btn" type="submit">Open email draft</button>
-      <p class="speech-form-disclaimer">This opens your email app with the details filled in. Please check and send the draft yourself; the website does not transmit the form or store your information.</p>
+      <div hidden aria-hidden="true"><label for="speech-website">Leave this blank</label><input id="speech-website" name="website" tabindex="-1" autocomplete="off"></div>
+      <label><input name="consent" type="checkbox" value="yes" required style="width:auto;display:inline-block"> I agree to being contacted about my enquiry. I have not included clinical or sensitive personal information.</label>
+      <button class="btn" type="submit">Send enquiry</button>
+      <p class="speech-form-disclaimer">Please provide only basic contact details and a brief non-clinical enquiry. Do not include patient names, medical history, reports or other sensitive information. <a href="/privacy-policy" data-link>Privacy policy</a>.</p>
+      <p class="speech-form-result" role="status" aria-live="polite"></p>
     </form>
   </div>
 </section>`;

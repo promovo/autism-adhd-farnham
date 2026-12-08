@@ -331,28 +331,30 @@ function render(path){
     window.scrollTo(0,0);
   }
 }
-/* A privacy-conscious enquiry form that prepares an email in the
- * visitor's own email application. It never sends/stores health information. */
+/* Direct submission to the private server; no mail app or public API keys. */
 function bindSpeechTherapyEnquiry(){
   const form=document.getElementById('speech-therapy-enquiry-form');
   if(!form||form.dataset.bound==='yes')return;
   form.dataset.bound='yes';
-  form.addEventListener('submit',event=>{
+  const result=form.querySelector('.speech-form-result');
+  const submit=form.querySelector('button[type="submit"]');
+  const endpoint=form.action;
+  form.addEventListener('submit',async event=>{
     event.preventDefault();
     if(!form.reportValidity())return;
-    const input=new FormData(form);
-    const name=String(input.get('name')||'').trim();
-    const email=String(input.get('email')||'').trim();
-    const service=String(input.get('service')||'').trim();
-    const message=String(input.get('message')||'').trim();
-    if(!name||!email||!service||!message)return;
-    const subject='Speech Therapy Farnham enquiry — '+service;
-    const body='Name: '+name+'\nContact email: '+email+'\nEnquiry: '+service+'\n\n'+message+
-      '\n\nSent from my own email account following the Speech Therapy Farnham website enquiry form.';
-    window.location.href='mailto:speechtherapyfarnham@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+    submit.disabled=true;submit.textContent='Sending…';result.textContent='';
+    try{
+      const payload=new URLSearchParams(new FormData(form));
+      const response=await fetch(endpoint,{method:'POST',body:payload,credentials:'omit'});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw Error(data.message||'Your enquiry could not be sent.');
+      result.textContent='Thank you. Your enquiry has been sent to Speech Therapy Farnham.';
+      form.reset();
+    }catch(e){
+      result.textContent=(e.message==='Failed to fetch'?'We could not connect to the enquiry service.':e.message)+' Your enquiry has not been confirmed as delivered. Please use the email contact above or try again later.';
+    }finally{submit.disabled=false;submit.textContent='Send enquiry';}
   });
 }
-
 /* Render review hosts have no SPA rewrite configured. Keep preview navigation
    shareable through the physical root page until the host-level rewrite is set. */
 function getReviewRoute(){
