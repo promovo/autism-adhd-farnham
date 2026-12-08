@@ -148,15 +148,21 @@ const ehcp=`${header('Speech Therapy Farnham','Specialist Speech, Language & Com
   </div>
 </section>
 <section class="section speech-therapy-contact-section">
-  <div class="speech-therapy-contact-wrap speech-email-only">
+  <div class="speech-therapy-contact-wrap speech-contact-redesign">
     <div class="speech-therapy-contact-copy">
-      <div class="eyebrow">Speak to Speech Therapy Farnham</div>
-      <h2>Enquire about speech and language support</h2>
-      <p>Contact us directly to discuss your individual requirements and the support available.</p>
-      <p>There is no online price list; we can discuss individual requirements before proceeding.</p>
-      <p class="speech-email-address"><a href="mailto:speechtherapyfarnham@gmail.com">speechtherapyfarnham@gmail.com</a></p>
-      <a class="btn" href="mailto:speechtherapyfarnham@gmail.com?subject=Speech%20Therapy%20Farnham%20Enquiry">EMAIL US TO ENQUIRE</a>
-      <p class="speech-email-note">Please avoid including sensitive clinical information in your initial email.</p>
+      <div class="eyebrow">GET IN TOUCH</div>
+      <h2>Let's talk about how we can help</h2>
+      <p>Whether you are looking for specialist speech and language assessment, EHCP evidence or expert witness support, contact Speech Therapy Farnham to discuss your individual requirements.</p>
+      <p>Fees are discussed individually before proceeding.</p>
+    </div>
+    <div class="speech-contact-card">
+      <div class="speech-contact-card-top">
+        <span class="speech-contact-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="24" height="18" rx="3"/><path d="m5 9 11 8 11-8"/></svg></span>
+        <div><div class="eyebrow">DIRECT CONTACT</div><h3>Email Speech Therapy Farnham</h3></div>
+      </div>
+      <a class="speech-contact-address" href="mailto:speechtherapyfarnham@gmail.com">speechtherapyfarnham@gmail.com</a>
+      <a class="btn" href="mailto:speechtherapyfarnham@gmail.com?subject=Speech%20Therapy%20Farnham%20Enquiry">EMAIL US TO ENQUIRE <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></a>
+      <div class="speech-contact-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5.5v6c0 5.1 3 8.6 8 10.5 5-1.9 8-5.4 8-10.5v-6L12 2Z"/><path d="m9 12 2 2 4-4"/></svg><span>Please avoid sending sensitive clinical details in your initial email.</span></div>
     </div>
   </div>
 </section>`;
