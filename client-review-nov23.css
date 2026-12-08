@@ -2942,3 +2942,22 @@ body[data-page="home"] #app .mock-hero .hero-copy .hero-trust.three-items{
   body[data-page="home"] #app .homepage-post-support .post-support-price{margin-bottom:24px!important;}
   body[data-page="home"] #app .mock-hero .hero-copy .hero-trust.three-items{top:-10px!important;}
 }
+
+/* Modest, consistent readability increase across the shared footer. */
+body .footer{
+  font-size:14.5px!important;line-height:1.6!important;
+}
+body .footer > div:not(.footer-bottom) :is(a,p,span){
+  font-size:14.5px!important;line-height:1.6!important;
+}
+body .footer > div:not(.footer-brand-block):not(.footer-bottom) > strong{
+  font-size:14px!important;line-height:1.4!important;
+}
+body .footer .footer-brand-block > a.footer-brand{
+  font-size:17px!important;line-height:1.3!important;
+}
+body .footer .footer-bottom,
+body .footer .footer-bottom :is(a,span){
+  font-size:14.5px!important;line-height:1.5!important;
+}
+body .footer a[href^="mailto:"]{overflow-wrap:anywhere!important;}
