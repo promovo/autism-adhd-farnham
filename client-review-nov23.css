@@ -2973,3 +2973,10 @@ body .footer > div{min-width:0!important;}
 body .footer > .footer-brand-block{
   padding-top:22px!important;
 }
+
+/* Align the desktop footer column titles with the first line of the logo lettering. */
+@media(min-width:1101px){
+  body .footer > div:not(.footer-brand-block):not(.footer-bottom){
+    padding-top:31px!important;
+  }
+}
