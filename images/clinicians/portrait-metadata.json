@@ -95,6 +95,25 @@
     "subject_bottom_px": 1046
   },
   {
+    "name": "Nordette Small",
+    "slug": "nordette-small",
+    "source_size": [
+      512,
+      605
+    ],
+    "face": [
+      128,
+      84,
+      244,
+      244
+    ],
+    "face_detected": true,
+    "scale": 1.311,
+    "head_top_px": 85,
+    "target_face_width": 320.0,
+    "subject_bottom_px": 838
+  },
+  {
     "name": "Karen Cooper",
     "slug": "karen-cooper",
     "source_size": [
