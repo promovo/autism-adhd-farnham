@@ -116,6 +116,7 @@ const home=`
       <p>On-site parking and a calm, homely setting. Let us know if you have access or sensory needs before attending.</p>
       <a class="inline" href="https://www.google.com/maps/search/?api=1&amp;query=3%20Leigh%20Lane%2C%20Farnham%2C%20Surrey%20GU9%208HP" target="_blank" rel="noopener">View Farnham clinic on Google Maps</a>
     </div>
+    <p class="local-reach-medication-note">We assess ADHD but do not currently prescribe medication. Where appropriate, our clinicians can signpost to trusted independent private prescribers.</p>
   </div>
 </section>
 

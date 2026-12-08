@@ -252,14 +252,6 @@ function render(path){
     link.innerHTML='The Annexe, 3 Leigh Lane<br>Farnham, Surrey GU9 8HP';
     footerAddress.replaceWith(link);
   }
-  // Keep the clinic-wide prescribing information in the shared footer.
-  const footerBottom=document.querySelector('footer.footer .footer-bottom');
-  if(footerBottom&&!document.querySelector('footer.footer .footer-medication-note')){
-    const notice=document.createElement('p');
-    notice.className='footer-medication-note';
-    notice.textContent="We assess ADHD but do not currently prescribe medication. Where appropriate, our clinicians can signpost to trusted independent private prescribers.";
-    footerBottom.before(notice);
-  }
   // Move the homepage clinic location section below reviews and the start CTA.
   document.querySelectorAll('body > .local-reach-section').forEach(section=>section.remove());
   if(path==='/'){

@@ -2875,14 +2875,6 @@ body[data-page="home"] #app .mock-hero .hero-copy .hero-trust.three-items > div:
     grid-column:1/-1!important;
   }
 }
-/* Clinic-wide prescribing information, set apart above the copyright row. */
-body .footer > .footer-medication-note{
-  grid-column:1/-1!important;box-sizing:border-box!important;
-  width:100%!important;max-width:none!important;margin:12px 0 0!important;
-  padding:16px 0 0!important;border-top:1px solid rgba(128,128,128,.25)!important;
-  font-size:13px!important;line-height:1.6!important;text-align:left!important;
-}
-
 /* Wider clinic section with single-line assessment button labels. */
 body[data-page="home"] section.local-reach-section{
   padding:clamp(44px,5vw,72px) clamp(16px,2.5vw,38px)!important;
@@ -2930,4 +2922,11 @@ body[data-page="home"] .local-reach-section .local-reach-detail{
 
 @media(max-width:360px){
   body[data-page="home"] .local-reach-section .local-reach-actions .btn{letter-spacing:.025em!important;padding-inline:8px!important;}
+}
+
+/* Prescribing information at the base of the homepage clinic section. */
+body[data-page="home"] .local-reach-section p.local-reach-medication-note{
+  grid-column:1/-1!important;margin:0!important;padding:18px 0 0!important;
+  border-top:1px solid rgba(41,75,59,.16)!important;
+  font-size:14px!important;line-height:1.6!important;color:#294B3B!important;
 }
