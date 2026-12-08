@@ -241,6 +241,11 @@ function render(path){
   document.body.dataset.woodland=adultWoodland.has(path)?'sunlight':childWoodland.has(path)?'birch':'canopy';
   document.getElementById('app').innerHTML=routes[path]||header('Page not found','Please return to the homepage.');
   appendClinicallyReviewedDetails(path);
+  // Keep the descriptive footer sentence on two intentional lines.
+  const footerSummary=[...document.querySelectorAll('footer.footer .footer-brand-block p')].find(el=>el.textContent.trim()==='Private Autism, ADHD and combined assessments in Farnham, Surrey.');
+  if(footerSummary&&!footerSummary.querySelector('br')){
+    footerSummary.replaceChildren(document.createTextNode('Private Autism, ADHD and combined'),document.createElement('br'),document.createTextNode('assessments in Farnham, Surrey.'));
+  }
   // Keep the full clinic address clickable in the shared footer on every route.
   const footerAddress=[...document.querySelectorAll('footer.footer span')].find(el=>el.textContent.trim()==='South Farnham, Surrey');
   if(footerAddress){
