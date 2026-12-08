@@ -241,6 +241,13 @@ function render(path){
   document.body.dataset.woodland=adultWoodland.has(path)?'sunlight':childWoodland.has(path)?'birch':'canopy';
   document.getElementById('app').innerHTML=routes[path]||header('Page not found','Please return to the homepage.');
   appendClinicallyReviewedDetails(path);
+  // Move the homepage clinic location section below reviews and the start CTA.
+  document.querySelectorAll('body > .local-reach-section').forEach(section=>section.remove());
+  if(path==='/'){
+    const localSection=document.querySelector('#app > .local-reach-section');
+    const footer=document.querySelector('footer.footer');
+    if(localSection&&footer) footer.before(localSection);
+  }
   if(path==='/faq')groupFaqTopics();
   // Enforce a genuine sequence of contrasting site sections. Older per-page
   // selectors made neighbouring sections the same light green even though
