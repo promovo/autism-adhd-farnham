@@ -8,6 +8,7 @@ const home=`
     <h1>Autism &amp; ADHD Assessments for Adults, Children &amp; Young People</h1>
     <p>High quality assessments delivered by highly specialist professionals with extensive NHS experience, in line with NICE guidance and using a multidisciplinary approach.</p>
     <p class="hero-wait"><strong>Typical wait time</strong><br>Enquiry to face-to-face clinic visit: 1–3 weeks</p>
+    <p class="home-medication-note">We assess ADHD but do not currently prescribe medication. Where appropriate, our clinicians can signpost to trusted independent private prescribers.</p>
     <div class="hero-actions">
       
       <a class="btn btn-outline" href="/choose-your-assessment" data-link>Choose Your Assessment</a>
@@ -106,6 +107,7 @@ const home=`
       <div class="local-reach-actions">
         <a class="btn" href="/adult-assessments" data-link>Adult Assessments</a>
         <a class="btn btn-outline" href="/child-young-person-assessments" data-link>Child &amp; Young Person Assessments</a>
+        <a class="btn btn-outline" href="/autism-assessment-under-fives" data-link>Under-Five Assessments</a>
       </div>
     </div>
     <div class="local-reach-detail">
