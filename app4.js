@@ -23,7 +23,7 @@ const preBookingNext=`<section class="section alt prebooking-next">
     </div>
   </div>
 </section>`;
-const routes={'/':home,'/services':assessmentOverview,'/copy-of-faq':resources,'/recommended-services':resources,'/choose-your-assessment':assessmentOverview,'/adult-assessments':adult,'/child-young-person-assessments':child,'/adult-autism-assessment':adultAutism,'/adult-adhd-assessment':adultAdhd,'/combined-adult-autism-adhd-assessment':combinedAdult,'/child-autism-assessment':childAutism,'/child-adhd-assessment':childAdhd,'/combined-child-autism-adhd-assessment':combinedChild,'/autism-adhd-women':women,'/pda-demand-avoidant-presentation':pda,'/adult-pre-booking':`${header('Adult Autism & ADHD Pre-Booking Form','Initial information and triage for adults considering Autism, ADHD or a Combined assessment.')}<section class="section prebooking-main"><div class="soft-panel prebooking-panel"><h2>Complete the Adult Pre-Booking Form</h2><p>Our clinicians review this form manually. It is for initial triage only and is not diagnostic.</p><a class="btn" href="${adultForm}" target="_blank">Open Adult Pre-Booking Form</a></div></section>${preBookingNext}`,
+const routes={'/':home,'/services':assessmentOverview,'/copy-of-faq':resources,'/recommended-services':resources,'/choose-your-assessment':assessmentOverview,'/adult-assessments':adult,'/child-young-person-assessments':child,'/autism-assessment-under-fives':underFives,'/adult-autism-assessment':adultAutism,'/adult-adhd-assessment':adultAdhd,'/combined-adult-autism-adhd-assessment':combinedAdult,'/child-autism-assessment':childAutism,'/child-adhd-assessment':childAdhd,'/combined-child-autism-adhd-assessment':combinedChild,'/autism-adhd-women':women,'/pda-demand-avoidant-presentation':pda,'/adult-pre-booking':`${header('Adult Autism & ADHD Pre-Booking Form','Initial information and triage for adults considering Autism, ADHD or a Combined assessment.')}<section class="section prebooking-main"><div class="soft-panel prebooking-panel"><h2>Complete the Adult Pre-Booking Form</h2><p>Our clinicians review this form manually. It is for initial triage only and is not diagnostic.</p><a class="btn" href="${adultForm}" target="_blank">Open Adult Pre-Booking Form</a></div></section>${preBookingNext}`,
 '/child-pre-booking':`${header('Child & Young Person Autism / ADHD Pre-Booking Form','Initial information and triage for a child or young person where Autism, ADHD or a Combined assessment is being considered.')}<section class="section prebooking-main"><div class="soft-panel prebooking-panel"><h2>Complete the Child / Young Person Form</h2><p>Our clinicians review this form manually. It is for initial triage only and is not diagnostic.</p><a class="btn" href="${childForm}" target="_blank">Open Child / Young Person Form</a></div></section>${preBookingNext}`,
 '/how-assessments-work':how,'/fees':fees,'/our-team':team,'/faq':faq,'/free-consultation':consultation,'/post-assessment-advice':post,'/local-resources':resources,'/privacy-policy':privacy,'/ehcp-expert-witness-reports':ehcp,'/contact':contact};
 const seoMeta={
@@ -31,6 +31,7 @@ const seoMeta={
 '/choose-your-assessment':{title:'Choose an Autism or ADHD Assessment | Farnham, Surrey',description:'Choose the right Autism, ADHD or combined assessment pathway for an adult, child or young person in Farnham, Surrey.',canonical:'/choose-your-assessment'},
 '/adult-assessments':{title:'Adult Autism & ADHD Assessments | Farnham, Surrey',description:'Private adult autism, ADHD and combined assessments in Farnham, Surrey, welcoming clients from Guildford, Godalming, Fleet and surrounding areas.',canonical:'/adult-assessments'},
 '/child-young-person-assessments':{title:'Child Autism & ADHD Assessments | Farnham, Surrey',description:'Private autism, ADHD and combined assessments for children in Farnham, Surrey, including families from Aldershot, Farnborough and Guildford.',canonical:'/child-young-person-assessments'},
+'/autism-assessment-under-fives':{title:'Autism Assessments Under Five | Farnham, Surrey',description:'Private autism assessments for children aged 2–4 in Farnham with a Consultant Neurodevelopmental Paediatrician and speech and language therapist.',canonical:'/autism-assessment-under-fives'},
 '/adult-autism-assessment':{title:'Adult Autism Assessment | Farnham, Surrey',description:'Private adult autism assessment in Farnham, Surrey. Specialist multidisciplinary clinicians, face-to-face appointments and practical reports for nearby areas.',canonical:'/adult-autism-assessment'},
 '/adult-adhd-assessment':{title:'Adult ADHD Assessment | Farnham, Surrey',description:'Private adult ADHD assessment in Farnham, Surrey with face-to-face clinic appointments, multidisciplinary review and practical reports.',canonical:'/adult-adhd-assessment'},
 '/combined-adult-autism-adhd-assessment':{title:'Combined Adult Autism & ADHD Assessment | Farnham',description:'Combined Autism and ADHD assessment for adults in Farnham, Surrey where both conditions may be relevant.',canonical:'/combined-adult-autism-adhd-assessment'},
@@ -231,14 +232,10 @@ function render(path){
   // Show the clinic's original logo on direct-entry assessment/fees/contact routes,
   // the shorter Autism & ADHD Farnham mark elsewhere, and the Speech Therapy
   // Farnham logo on that separate service's page.
-  const legacyBrandRoutes=new Set([
-    '/', '/adult-assessments', '/child-young-person-assessments',
-    '/adult-autism-assessment', '/adult-adhd-assessment',
-    '/combined-adult-autism-adhd-assessment', '/child-autism-assessment',
-    '/child-adhd-assessment', '/combined-child-autism-adhd-assessment',
-    '/fees', '/contact', '/adult-pre-booking', '/child-pre-booking'
-  ]);
-  document.body.dataset.brand=path==='/ehcp-expert-witness-reports'?'speech':legacyBrandRoutes.has(path)?'legacy':'compact';
+  // Lisa's 25 November feedback favours the newer Autism & ADHD Farnham
+  // mark across the clinic site, while keeping the established company name
+  // in visible copy/footer for recognition.
+  document.body.dataset.brand=path==='/ehcp-expert-witness-reports'?'speech':'compact';
   document.body.dataset.page=path==='/'?'home':'inner';
   document.body.dataset.reviewPath=path;
   document.body.dataset.woodland=adultWoodland.has(path)?'sunlight':childWoodland.has(path)?'birch':'canopy';
