@@ -8,7 +8,6 @@ const home=`
     <h1>Autism &amp; ADHD Assessments for Adults, Children &amp; Young People</h1>
     <p>High quality assessments delivered by highly specialist professionals with extensive NHS experience, in line with NICE guidance and using a multidisciplinary approach.</p>
     <p class="hero-wait"><strong>Typical wait time</strong><br>Enquiry to face-to-face clinic visit: 1–3 weeks</p>
-    <p class="home-medication-note">We assess ADHD but do not currently prescribe medication. Where appropriate, our clinicians can signpost to trusted independent private prescribers.</p>
     <div class="hero-actions">
       
       <a class="btn btn-outline" href="/choose-your-assessment" data-link>Choose Your Assessment</a>
@@ -104,11 +103,7 @@ const home=`
       <h2>Autism &amp; ADHD assessments in Farnham, Surrey</h2>
       <p>Our clinic is at <strong>The Annexe, 3 Leigh Lane, Farnham, GU9 8HP</strong>. We welcome adults, children and young people from across Surrey and North Hampshire, including Guildford, Godalming, Aldershot, Farnborough, Fleet, Haslemere and Woking.</p>
       <p>Each assessment follows the relevant clinical pathway and includes at least one face-to-face appointment at our Farnham clinic.</p>
-      <div class="local-reach-actions">
-        <a class="btn" href="/adult-assessments" data-link>Adult Assessments</a>
-        <a class="btn btn-outline" href="/child-young-person-assessments" data-link>Child &amp; Young Person Assessments</a>
-        <a class="btn btn-outline" href="/autism-assessment-under-fives" data-link>Under-Five Assessments</a>
-      </div>
+
     </div>
     <div class="local-reach-detail">
       <div class="eyebrow">Visit our Farnham clinic</div>
@@ -117,6 +112,11 @@ const home=`
       <p>On-site parking and a calm, homely setting. Let us know if you have access or sensory needs before attending.</p>
       <a class="inline" href="https://www.google.com/maps/search/?api=1&amp;query=3%20Leigh%20Lane%2C%20Farnham%2C%20Surrey%20GU9%208HP" target="_blank" rel="noopener">View Farnham clinic on Google Maps</a>
     </div>
+      <div class="local-reach-actions">
+        <a class="btn" href="/adult-assessments" data-link>Adult Assessments</a>
+        <a class="btn btn-outline" href="/child-young-person-assessments" data-link>Child &amp; Young Person Assessments</a>
+        <a class="btn btn-outline" href="/autism-assessment-under-fives" data-link>Under-Five Assessments</a>
+      </div>
   </div>
 </section>
 
