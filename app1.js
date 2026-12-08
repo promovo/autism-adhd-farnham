@@ -101,7 +101,7 @@ const home=`
     <div class="local-reach-copy">
       <div class="eyebrow">Local, face-to-face assessments</div>
       <h2>Autism &amp; ADHD assessments in Farnham, Surrey</h2>
-      <p>Our clinic is at <strong>The Annexe, 3 Leigh Lane, Farnham, GU9 8HP</strong>. We welcome adults, children and young people from across Surrey and North Hampshire, including Guildford, Godalming, Aldershot, Farnborough, Fleet, Haslemere and Woking.</p>
+      <p>Our clinic is at <strong>The Annexe, 3 Leigh Lane, Farnham, GU9 8HP</strong>. We welcome adults, children and young people from across <a href="/autism-adhd-assessments-surrey" data-link>Surrey</a> and <a href="/autism-adhd-assessments-hampshire" data-link>North Hampshire</a>, including Guildford, Godalming, Aldershot, Farnborough, Fleet, Haslemere and Woking.</p>
       <p>Each assessment follows the relevant clinical pathway and includes at least one face-to-face appointment at our Farnham clinic.</p>
       <div class="local-reach-actions">
         <a class="btn" href="/adult-assessments" data-link>Adult Assessments</a>

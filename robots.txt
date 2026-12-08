@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+# Review deployment: HTML carries noindex,nofollow. No sitemap submitted.
