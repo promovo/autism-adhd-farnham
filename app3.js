@@ -148,35 +148,15 @@ const ehcp=`${header('Speech Therapy Farnham','Specialist Speech, Language & Com
   </div>
 </section>
 <section class="section speech-therapy-contact-section">
-  <div class="speech-therapy-contact-wrap">
+  <div class="speech-therapy-contact-wrap speech-email-only">
     <div class="speech-therapy-contact-copy">
       <div class="eyebrow">Speak to Speech Therapy Farnham</div>
       <h2>Enquire about speech and language support</h2>
-      <p>Tell us briefly what type of support you are looking for. Your enquiry is directed to <a href="mailto:speechtherapyfarnham@gmail.com">speechtherapyfarnham@gmail.com</a>.</p>
+      <p>Contact us directly to discuss your individual requirements and the support available.</p>
       <p>There is no online price list; we can discuss individual requirements before proceeding.</p>
-      <a class="btn btn-outline" href="mailto:speechtherapyfarnham@gmail.com?subject=Speech%20Therapy%20Farnham%20Enquiry">Email Speech Therapy Farnham</a>
+      <p class="speech-email-address"><a href="mailto:speechtherapyfarnham@gmail.com">speechtherapyfarnham@gmail.com</a></p>
+      <a class="btn" href="mailto:speechtherapyfarnham@gmail.com?subject=Speech%20Therapy%20Farnham%20Enquiry">EMAIL US TO ENQUIRE</a>
+      <p class="speech-email-note">Please avoid including sensitive clinical information in your initial email.</p>
     </div>
-    <form id="speech-therapy-enquiry-form" class="speech-therapy-enquiry-form" action="https://farnham-client-portal.onrender.com/api/speech-enquiry" method="post">
-      <h3>Send your enquiry</h3>
-      <label for="speech-name">Your name</label>
-      <input id="speech-name" name="name" type="text" autocomplete="name" maxlength="100" required>
-      <label for="speech-email">Your email address</label>
-      <input id="speech-email" name="email" type="email" autocomplete="email" maxlength="180" required>
-      <label for="speech-service">What would you like help with?</label>
-      <select id="speech-service" name="service" required>
-        <option value="">Please choose</option>
-        <option value="Speech and language assessment">Speech and language assessment</option>
-        <option value="EHCP advice or evidence">EHCP advice or evidence</option>
-        <option value="Expert witness / tribunal report">Expert witness / tribunal report</option>
-        <option value="Other speech and language enquiry">Other enquiry</option>
-      </select>
-      <label for="speech-message">Brief message</label>
-      <textarea id="speech-message" name="message" rows="4" maxlength="1500" placeholder="A short summary is enough — please don't include sensitive clinical details." required></textarea>
-      <div hidden aria-hidden="true"><label for="speech-website">Leave this blank</label><input id="speech-website" name="website" tabindex="-1" autocomplete="off"></div>
-      <label><input name="consent" type="checkbox" value="yes" required style="width:auto;display:inline-block"> I agree to being contacted about my enquiry. I have not included clinical or sensitive personal information.</label>
-      <button class="btn" type="submit">Send enquiry</button>
-      <p class="speech-form-disclaimer">Please provide only basic contact details and a brief non-clinical enquiry. Do not include patient names, medical history, reports or other sensitive information. <a href="/privacy-policy" data-link>Privacy policy</a>.</p>
-      <p class="speech-form-result" role="status" aria-live="polite"></p>
-    </form>
   </div>
 </section>`;

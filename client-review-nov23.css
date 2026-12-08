@@ -2980,3 +2980,10 @@ body .footer > .footer-brand-block{
     padding-top:31px!important;
   }
 }
+
+/* Direct email enquiry: centre one balanced, compact contact panel. */
+body #app .speech-therapy-contact-wrap.speech-email-only {display:block!important;max-width:850px!important;width:100%;margin:0 auto;text-align:center;grid-template-columns:none!important;padding:clamp(24px,4vw,46px)!important;}
+body #app .speech-email-only .speech-therapy-contact-copy {width:100%;max-width:690px;margin:0 auto;}
+body #app .speech-email-only .speech-email-address {font-weight:600;overflow-wrap:anywhere;margin:18px 0;}
+body #app .speech-email-only .btn {display:inline-flex;justify-content:center;align-items:center;margin:4px auto 16px;min-height:48px;}
+body #app .speech-email-only .speech-email-note {font-size:14px;opacity:.85;margin:0 auto;max-width:600px;}

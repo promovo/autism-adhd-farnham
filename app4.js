@@ -320,7 +320,6 @@ function render(path){
   }
   updateSeo(path);
   bind();
-  bindSpeechTherapyEnquiry();
   wireBrandButtons();
   if(location.hash){
     requestAnimationFrame(()=>{
@@ -330,30 +329,6 @@ function render(path){
   }else{
     window.scrollTo(0,0);
   }
-}
-/* Direct submission to the private server; no mail app or public API keys. */
-function bindSpeechTherapyEnquiry(){
-  const form=document.getElementById('speech-therapy-enquiry-form');
-  if(!form||form.dataset.bound==='yes')return;
-  form.dataset.bound='yes';
-  const result=form.querySelector('.speech-form-result');
-  const submit=form.querySelector('button[type="submit"]');
-  const endpoint=form.action;
-  form.addEventListener('submit',async event=>{
-    event.preventDefault();
-    if(!form.reportValidity())return;
-    submit.disabled=true;submit.textContent='Sending…';result.textContent='';
-    try{
-      const payload=new URLSearchParams(new FormData(form));
-      const response=await fetch(endpoint,{method:'POST',body:payload,credentials:'omit'});
-      const data=await response.json();
-      if(!response.ok||!data.ok)throw Error(data.message||'Your enquiry could not be sent.');
-      result.textContent='Thank you. Your enquiry has been sent to Speech Therapy Farnham.';
-      form.reset();
-    }catch(e){
-      result.textContent=(e.message==='Failed to fetch'?'We could not connect to the enquiry service.':e.message)+' Your enquiry has not been confirmed as delivered. Please use the email contact above or try again later.';
-    }finally{submit.disabled=false;submit.textContent='Send enquiry';}
-  });
 }
 /* Render review hosts have no SPA rewrite configured. Keep preview navigation
    shareable through the physical root page until the host-level rewrite is set. */
