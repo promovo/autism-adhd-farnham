@@ -241,6 +241,17 @@ function render(path){
   document.body.dataset.woodland=adultWoodland.has(path)?'sunlight':childWoodland.has(path)?'birch':'canopy';
   document.getElementById('app').innerHTML=routes[path]||header('Page not found','Please return to the homepage.');
   appendClinicallyReviewedDetails(path);
+  // Keep the full clinic address clickable in the shared footer on every route.
+  const footerAddress=[...document.querySelectorAll('footer.footer span')].find(el=>el.textContent.trim()==='South Farnham, Surrey');
+  if(footerAddress){
+    const link=document.createElement('a');
+    link.href='https://www.google.com/maps/search/?api=1&query=3%20Leigh%20Lane%2C%20Farnham%2C%20Surrey%20GU9%208HP';
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.setAttribute('aria-label','View our Farnham clinic address on Google Maps');
+    link.innerHTML='The Annexe, 3 Leigh Lane<br>Farnham, Surrey GU9 8HP';
+    footerAddress.replaceWith(link);
+  }
   // Move the homepage clinic location section below reviews and the start CTA.
   document.querySelectorAll('body > .local-reach-section').forEach(section=>section.remove());
   if(path==='/'){
