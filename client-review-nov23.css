@@ -2968,3 +2968,8 @@ body .footer{
   padding-inline:max(clamp(16px,2.5vw,38px),calc((100% - 1540px)/2))!important;
 }
 body .footer > div{min-width:0!important;}
+
+/* Give the footer brand lockup a little more green space above it. */
+body .footer > .footer-brand-block{
+  padding-top:22px!important;
+}
