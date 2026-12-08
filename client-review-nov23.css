@@ -2861,3 +2861,9 @@ body .footer-brand-continuity{
     width:100%!important;margin-right:0!important;box-sizing:border-box!important;
   }
 }
+
+/* Shared footer: clearer separation between category headings and their links. */
+body .footer > div:not(.footer-brand-block):not(.footer-bottom) > strong{
+  display:block!important;
+  margin-bottom:18px!important;
+}
