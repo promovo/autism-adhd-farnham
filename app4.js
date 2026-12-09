@@ -323,7 +323,7 @@ function render(path){
   wireBrandButtons();
   if(location.hash){
     requestAnimationFrame(()=>{
-      const target=document.querySelector(location.hash);
+      let target=null;try{target=document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch{}
       if(target) target.scrollIntoView({behavior:'smooth',block:'start'});
     });
   }else{
@@ -383,6 +383,11 @@ if(menuToggle&&nav){
     }
   });
 }
+// Account for the sticky header when navigating to a section or clinician.
+const stickyHeader=document.querySelector('.site-header');
+function updateHeaderScrollOffset(){if(stickyHeader)document.documentElement.style.scrollPaddingTop=Math.ceil(stickyHeader.getBoundingClientRect().height+12)+'px';}
+updateHeaderScrollOffset();
+if(stickyHeader&&typeof ResizeObserver!=='undefined')new ResizeObserver(updateHeaderScrollOffset).observe(stickyHeader);
 window.onpopstate=()=>render(getReviewRoute());
 render(getReviewRoute());
 
