@@ -635,7 +635,7 @@ button.btn.btn-green,
 }
 
 /* Correct Dr Chukwu crop while keeping all clinician boxes same size */
-.clinician-row img[alt="Dr Joseph Chukwu"]{
+.clinician-row img[alt^="Dr Joseph Chukwu"]{
   object-position:center 18%!important;
 }
 
@@ -1748,30 +1748,30 @@ button{
 }
 
 /* Fine-tune focal points so head heights feel consistent */
-.clinician-row img[alt="Lisa Mayatt"],
-.team-profile img[alt="Lisa Mayatt"]{
+.clinician-row img[alt^="Lisa Mayatt"],
+.team-profile img[alt^="Lisa Mayatt"]{
   object-position:center 12%!important;
 }
-.clinician-row img[alt="Dr Joseph Chukwu"],
-.team-profile img[alt="Dr Joseph Chukwu"]{
+.clinician-row img[alt^="Dr Joseph Chukwu"],
+.team-profile img[alt^="Dr Joseph Chukwu"]{
   object-position:center 16%!important;
 }
-.clinician-row img[alt="Dr Aimee Hayter"],
-.team-profile img[alt="Dr Aimee Hayter"]{
+.clinician-row img[alt^="Dr Aimee Hayter"],
+.team-profile img[alt^="Dr Aimee Hayter"]{
   object-position:center 20%!important;
 }
-.clinician-row img[alt="Dr Gopal Venkat"],
-.team-profile img[alt="Dr Gopal Venkat"]{
+.clinician-row img[alt^="Dr Gopal Venkat"],
+.team-profile img[alt^="Dr Gopal Venkat"]{
   object-position:center 14%!important;
 }
-.clinician-row img[alt="Karen Cooper"],
-.team-profile img[alt="Karen Cooper"]{
+.clinician-row img[alt^="Karen Cooper"],
+.team-profile img[alt^="Karen Cooper"]{
   object-position:center 14%!important;
 }
-.team-profile img[alt="Jess Wilson"]{object-position:center 14%!important}
-.team-profile img[alt="Beccy Muggeridge"]{object-position:center 14%!important}
-.team-profile img[alt="Sarah Grieve"]{object-position:center 16%!important}
-.team-profile img[alt="Deepika Sharma"]{object-position:center 14%!important}
+.team-profile img[alt^="Jess Wilson"]{object-position:center 14%!important}
+.team-profile img[alt^="Beccy Muggeridge"]{object-position:center 14%!important}
+.team-profile img[alt^="Sarah Grieve"]{object-position:center 16%!important}
+.team-profile img[alt^="Deepika Sharma"]{object-position:center 14%!important}
 
 /* Homepage hero: tighten title-to-copy spacing */
 .mock-hero .hero-copy h1{
@@ -1985,25 +1985,25 @@ a.specialist-card:hover,
 }
 
 /* Individual focal-point corrections for consistent head/shoulders */
-.clinician-row img[alt="Lisa Mayatt"],
-.team-profile img[alt="Lisa Mayatt"]{object-position:center 10%!important}
+.clinician-row img[alt^="Lisa Mayatt"],
+.team-profile img[alt^="Lisa Mayatt"]{object-position:center 10%!important}
 
-.clinician-row img[alt="Dr Joseph Chukwu"],
-.team-profile img[alt="Dr Joseph Chukwu"]{object-position:center 14%!important}
+.clinician-row img[alt^="Dr Joseph Chukwu"],
+.team-profile img[alt^="Dr Joseph Chukwu"]{object-position:center 14%!important}
 
-.clinician-row img[alt="Dr Aimee Hayter"],
-.team-profile img[alt="Dr Aimee Hayter"]{object-position:center 23%!important}
+.clinician-row img[alt^="Dr Aimee Hayter"],
+.team-profile img[alt^="Dr Aimee Hayter"]{object-position:center 23%!important}
 
-.clinician-row img[alt="Dr Gopal Venkat"],
-.team-profile img[alt="Dr Gopal Venkat"]{object-position:center 13%!important}
+.clinician-row img[alt^="Dr Gopal Venkat"],
+.team-profile img[alt^="Dr Gopal Venkat"]{object-position:center 13%!important}
 
-.clinician-row img[alt="Karen Cooper"],
-.team-profile img[alt="Karen Cooper"]{object-position:center 13%!important}
+.clinician-row img[alt^="Karen Cooper"],
+.team-profile img[alt^="Karen Cooper"]{object-position:center 13%!important}
 
-.team-profile img[alt="Jess Wilson"]{object-position:center 14%!important}
-.team-profile img[alt="Beccy Muggeridge"]{object-position:center 14%!important}
-.team-profile img[alt="Sarah Grieve"]{object-position:center 15%!important}
-.team-profile img[alt="Deepika Sharma"]{object-position:center 13%!important}
+.team-profile img[alt^="Jess Wilson"]{object-position:center 14%!important}
+.team-profile img[alt^="Beccy Muggeridge"]{object-position:center 14%!important}
+.team-profile img[alt^="Sarah Grieve"]{object-position:center 15%!important}
+.team-profile img[alt^="Deepika Sharma"]{object-position:center 13%!important}
 
 @media(max-width:760px){
   .team-profile img{
@@ -2014,8 +2014,8 @@ a.specialist-card:hover,
 }
 
 /* Dr Chukwu: show more shoulders and reduce empty space above */
-.clinician-row img[alt="Dr Joseph Chukwu"],
-.team-profile img[alt="Dr Joseph Chukwu"]{
+.clinician-row img[alt^="Dr Joseph Chukwu"],
+.team-profile img[alt^="Dr Joseph Chukwu"]{
   object-position:center 28%!important;
   transform:scale(1.10);
   transform-origin:center 38%;
@@ -2211,7 +2211,7 @@ a.specialist-card:hover,
 }
 
 /* Correct Dr Chukwu homepage portrait only */
-.clinician-row img[alt="Dr Joseph Chukwu"]{
+.clinician-row img[alt^="Dr Joseph Chukwu"]{
   transform:none!important;
   object-fit:cover!important;
   object-position:center 8%!important;
@@ -2594,7 +2594,7 @@ a.specialist-card:hover,
 
 
 /* Meet the Team — Dr Chukwu portrait same size/crop box as all other clinicians */
-.team-profile img[alt="Dr Joseph Chukwu"]{
+.team-profile img[alt^="Dr Joseph Chukwu"]{
   transform:none!important;
   transform-origin:center!important;
   width:250px!important;
@@ -2604,7 +2604,7 @@ a.specialist-card:hover,
   object-position:center 18%!important;
 }
 @media(max-width:760px){
-  .team-profile img[alt="Dr Joseph Chukwu"]{
+  .team-profile img[alt^="Dr Joseph Chukwu"]{
     width:100%!important;
     max-width:360px!important;
   }
@@ -2662,8 +2662,8 @@ a.specialist-card:hover,
 
 
 /* Daniela + future clinician placeholder */
-.clinician-row img[alt="Dr Daniela Di Basilio"],
-.team-profile img[alt="Dr Daniela Di Basilio"]{
+.clinician-row img[alt^="Dr Daniela Di Basilio"],
+.team-profile img[alt^="Dr Daniela Di Basilio"]{
   object-position:center 18%!important;
 }
 .team-profile-placeholder .clinician-placeholder{
@@ -5919,8 +5919,8 @@ body .team-page .team-profile img{
    so show their full intended head-and-shoulders composition without cropping. */
 body .clinicians-home .clinician-card img,
 body .team-page .team-profile img,
-body .clinician-row img[alt="Dr Daniela Di Basilio"],
-body .team-profile img[alt="Dr Daniela Di Basilio"]{
+body .clinician-row img[alt^="Dr Daniela Di Basilio"],
+body .team-profile img[alt^="Dr Daniela Di Basilio"]{
   aspect-ratio:4 / 5!important;
   height:auto!important;
   object-fit:contain!important;
