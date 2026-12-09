@@ -1,6 +1,7 @@
 // Cloudflare-specific request handler. The existing portal view/report functions
 // are included at build time; credentials are runtime-only secret bindings.
 const base='/siteadmin';
+const portalMode='shared';
 const web='https://www.autismassessmentsfarnham.co.uk/';
 const email='info@promovo.co.uk';
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
@@ -39,14 +40,15 @@ export default {async fetch(req,env){
  const agencyPassword=env.PROMOVO_ADMIN_PASSWORD||'';
  const agencyReady=agencyPassword.length>=20&&agencyPassword!==password;
  const agencySecret=secret+'\u0000promovo-management\u0000'+agencyPassword;
- const role=agencyReady&&await authenticated(req,agencySecret)?'agency':await authenticated(req,secret)?'client':'';
- const signIn=(err='')=>login(err).replace('</form>',(agencyReady?'<p class="muted">Use your client password or separate Promovo management password.</p>':'')+'</form>');
+ const role=portalMode!=='client'&&agencyReady&&await authenticated(req,agencySecret)?'agency':portalMode!=='agency'&&await authenticated(req,secret)?'client':'';
+ const signIn=(err='')=>portalMode==='agency'?login(err).replace('Welcome back','Promovo management').replace('Sign in to view website reports and request updates.','Private agency access. Manage client requests, review progress and record communications.').replace('Portal password','Management password'):portalMode==='client'?login(err):login(err).replace('</form>',(agencyReady?'<p class="muted">Use your client password or separate Promovo management password.</p>':'')+'</form>');
  let report={};try{const parsed=JSON.parse(env.PORTAL_REPORT_JSON||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))report=parsed}catch{}
  const projectUrl=typeof env.PROJECT_DOCUMENT_URL==='string'&&env.PROJECT_DOCUMENT_URL.startsWith('https://docs.google.com/')?env.PROJECT_DOCUMENT_URL:'';
  /* PORTAL_VIEWS */
  try{
   if(req.method==='GET'&&path==='/robots.txt')return response(200,'User-agent: *\nDisallow: /\n',{'Content-Type':'text/plain; charset=utf-8'});
   if(!configured)return response(503,page('Portal locked','<main class="login"><div class="loginbox">'+brand+'<h1>Secure access not activated</h1><p>The website administrator needs to configure portal access. No private information is available.</p><p><a href="'+web+'">Return to website</a></p></div></main>'));
+  if(portalMode==='agency'&&(!agencyReady||!env.WORKSPACE_DB))return response(503,page('Management locked','<main class="login"><div class="loginbox">'+brand+'<h1>Management access not configured</h1><p>Contact the website administrator.</p></div></main>'));
   if(req.method==='GET'&&path==='/')return redirect(base);
   if(req.method==='GET'&&path===base+'/seo-audit.csv'){if(!role)return redirect(base);return response(200,auditCSV(),{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="farnham-seo-audit.csv"'})}
   if(env.WORKSPACE_DB){
@@ -55,10 +57,10 @@ export default {async fetch(req,env){
   }
   if(req.method==='GET'&&path===base)return response(200,role?dashboard():signIn());
   if(req.method==='POST'){
-   if(req.headers.get('origin')!==url.origin)return response(403,login('Please reopen the portal directly in your browser and try again.'));
+   if(req.headers.get('origin')!==url.origin)return response(403,signIn('Please reopen the portal directly in your browser and try again.'));
    if(path===base+'/login'){
-    if(!(env.WORKSPACE_DB?await wsLoginAllowed(req,env.WORKSPACE_DB,secret):limit(req)))return response(429,login('Too many sign-in attempts. Please try again later.'));
-    const b=await body(req);const submitted=b.get('password')||'';const agency=agencyReady&&await equal(submitted,agencyPassword);if(!agency&&!await equal(submitted,password))return response(401,signIn('The password is incorrect.'));
+    if(!(env.WORKSPACE_DB?await wsLoginAllowed(req,env.WORKSPACE_DB,secret):limit(req)))return response(429,signIn('Too many sign-in attempts. Please try again later.'));
+    const b=await body(req);const submitted=b.get('password')||'';const agency=portalMode!=='client'&&agencyReady&&await equal(submitted,agencyPassword);const client=portalMode!=='agency'&&await equal(submitted,password);if(!agency&&!client)return response(401,signIn('The password is incorrect.'));
     return redirect(base,{'Set-Cookie':cookie(await token(agency?agencySecret:secret))});
    }
    if(!role)return redirect(base);

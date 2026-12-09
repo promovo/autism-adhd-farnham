@@ -110,7 +110,7 @@ console.log('Media QA: all published content images are local; responsive varian
 
 // Only these private routes invoke Pages Functions; public assets stay static.
 execFileSync(process.execPath,['scripts/build-admin-cloudflare.mjs','--main-site'],{stdio:'inherit'});
-await writeFile(join(out,'_routes.json'),JSON.stringify({version:1,include:['/siteadmin','/siteadmin/*'],exclude:[]}));
+await writeFile(join(out,'_routes.json'),JSON.stringify({version:1,include:['/siteadmin','/siteadmin/*','/promovo-admin','/promovo-admin/*'],exclude:[]}));
 await writeFile(join(out,'.assetsignore'),'/_routes.json\n');
 await cp('240edd128af343f4a312141fd5579280.txt',join(out,'240edd128af343f4a312141fd5579280.txt'));
 await writeFile(join(out,'site-release.txt'),(process.env.CF_PAGES_COMMIT_SHA||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim())+'\n');

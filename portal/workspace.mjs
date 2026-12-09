@@ -187,7 +187,7 @@ async function wsHandle(req,env,report,projectUrl,page,role='client'){
  return response(200,wsLayout(page,'requests','Email draft ready','<div class="card"><h2>Request '+esc(id)+' is saved</h2><p>Open your email application to send the notification. No email has been sent by this dashboard.</p><a class="btn" href="'+esc(mailto)+'">Open email draft</a> '+wsLink(wsView('requests','&id='+encodeURIComponent(id)),'Return to request')+'</div>'));
 }
 
-const wsApprovalLink=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&['www.autismassessmentsfarnham.co.uk','autismassessmentsfarnham.co.uk','autism-adhd-farnham-review-v2.onrender.com','autism-adhd-farnham.pages.dev','autism-adhd-farnham-backup.spring-glitter-a4eb.workers.dev'].includes(u.hostname)&&!u.pathname.startsWith('/siteadmin')?u.href:''}catch{return ''}};
+const wsApprovalLink=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&['www.autismassessmentsfarnham.co.uk','autismassessmentsfarnham.co.uk','autism-adhd-farnham-review-v2.onrender.com','autism-adhd-farnham.pages.dev','autism-adhd-farnham-backup.spring-glitter-a4eb.workers.dev'].includes(u.hostname)&&!/^\/(?:siteadmin|promovo-admin)(?:\/|$)/.test(u.pathname)?u.href:''}catch{return ''}};
 function wsReviewPanel(r,role){
  const id='<input type="hidden" name="id" value="'+esc(r.id)+'"><input type="hidden" name="version" value="'+esc(r.review_version||0)+'"><input type="hidden" name="updated" value="'+esc(r.updated_at)+'">';
  const note=r.review_note?'<p class="ws-detail">'+esc(r.review_note)+'</p>':'';

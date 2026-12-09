@@ -16,12 +16,18 @@ assert(auditStart>=0&&auditEnd>auditStart);
 const reportCode=reporting.slice(0,auditStart).replace(/^import .+;\r?\n/gm,'')+'export function audit(){return '+JSON.stringify(a)+';}\n'+reporting.slice(auditEnd);
 assert(worker.includes('/* PORTAL_VIEWS */'));
 const mainSite=process.argv.includes('--main-site');
-const moduleCode=reportCode+'\n'+workspace+'\n'+(mainSite?worker.replace("['farnham-siteadmin.pages.dev','admin.autismassessmentsfarnham.co.uk']","['www.autismassessmentsfarnham.co.uk']"):worker).replace('/* PORTAL_VIEWS */',()=>views);
+const rawModule=reportCode+'\n'+workspace+'\n'+(mainSite?worker.replace("['farnham-siteadmin.pages.dev','admin.autismassessmentsfarnham.co.uk']","['www.autismassessmentsfarnham.co.uk']"):worker).replace('/* PORTAL_VIEWS */',()=>views);
+const moduleCode=mainSite?rawModule.replace("const portalMode='shared';","const portalMode='client';"):rawModule;
+// Dedicated generated module keeps all navigation and form endpoints within the agency area.
+// Restore the public-review URL guard after the path substitution.
+const managementCode=rawModule.replace("const portalMode='shared';","const portalMode='agency';").replaceAll('/siteadmin','/promovo-admin').replaceAll('__Host-portal_session','__Host-promovo_session');
 globalThis.crypto??=webcrypto;
 const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(moduleCode).toString('base64'));
+const managementApp=mainSite?(await import('data:text/javascript;base64,'+Buffer.from(managementCode).toString('base64'))).default:null;
+const appFor=path=>path.startsWith('/promovo-admin')?managementApp:app;
 const origin=mainSite?'https://www.autismassessmentsfarnham.co.uk':'https://farnham-siteadmin.pages.dev';
 const env={ADMIN_PASSWORD:'test-only-placeholder-not-real',SESSION_SECRET:'test-only-session-key-not-for-deployment-123456'};
-const get=(path,config=env,headers={})=>app.fetch(new Request(origin+path,{headers}),config);
+const get=(path,config=env,headers={})=>appFor(path).fetch(new Request(origin+path,{headers}),config);
 const post=(path,fields,headers={})=>app.fetch(new Request(origin+path,{method:'POST',headers:{origin,...headers},body:new URLSearchParams(fields)}),env);
 assert.equal((await get('/siteadmin',{})).status,503);
 const login=await get('/siteadmin');assert.equal(login.status,200);assert((await login.text()).includes('Welcome back'));
@@ -43,29 +49,40 @@ if(mainSite){
  const blocked=await get('/siteadmin/image/FAR-AAAAAAAAAAAAAAAA',bound);assert.equal(blocked.status,303);
  const testAgency='synthetic-management-password-not-for-deployment';
  const agencyConfig={...bound,PROMOVO_ADMIN_PASSWORD:testAgency};
- const syntheticPost=(path,fields,config,headers={})=>app.fetch(new Request(origin+path,{method:'POST',headers:{origin,...headers},body:new URLSearchParams(fields)}),config);
- const adminEnv={...env,PROMOVO_ADMIN_PASSWORD:testAgency};
- const signedAgency=await syntheticPost('/siteadmin/login',{password:testAgency},adminEnv);
+ const syntheticPost=(path,fields,config,headers={})=>appFor(path).fetch(new Request(origin+path,{method:'POST',headers:{origin,...headers},body:new URLSearchParams(fields)}),config);
+ const loginMock={prepare(sql){return {bind(){return this}}},async batch(){return [{},{results:[{attempts:1}]}]}};
+ const adminEnv={...env,PROMOVO_ADMIN_PASSWORD:testAgency,WORKSPACE_DB:loginMock};
+ const signedAgency=await syntheticPost('/promovo-admin/login',{password:testAgency},adminEnv);
  assert.equal(signedAgency.status,303);
  const agencyCookie=signedAgency.headers.get('set-cookie').split(';')[0];
- const agencyHome=await get('/siteadmin',agencyConfig,{cookie:agencyCookie});assert.equal(agencyHome.status,200);assert((await agencyHome.text()).includes('Signed in as Promovo management'));
+ const agencyHome=await get('/promovo-admin',agencyConfig,{cookie:agencyCookie});assert.equal(agencyHome.status,200);assert((await agencyHome.text()).includes('Signed in as Promovo management'));
  const clientHome=await get('/siteadmin',agencyConfig,{cookie});assert((await clientHome.text()).includes('Signed in as Client'));
  const mockRow={id:'FAR-AAAAAAAAAAAAAAAA',created_at:'2026-01-01T00:00:00.000Z',updated_at:'2026-01-01T00:00:00.000Z',status:'Awaiting approval',review_version:1,review_url:'https://www.autismassessmentsfarnham.co.uk/',review_note:'Synthetic test',approved_at:'',subject:'Synthetic test',page:'/',details:'Synthetic',category:'SEO',priority:'Normal'};
  const roleMock={prepare(sql){return {bind(){return this},async all(){return {results:[]}},async first(){return sql.startsWith('SELECT * FROM requests')?mockRow:null}}},async batch(){return [{meta:{changes:1}},{meta:{changes:1}}]}};
  const roleEnv={...agencyConfig,WORKSPACE_DB:roleMock};
  const payload={id:mockRow.id,version:'1',updated:mockRow.updated_at,next_status:'Completed',review_note:'Test',review_url:mockRow.review_url};
  assert.equal((await syntheticPost('/siteadmin/status',payload,roleEnv,{cookie})).status,403);
- assert.equal((await syntheticPost('/siteadmin/status',payload,roleEnv,{cookie:agencyCookie})).status,400);
- assert.equal((await syntheticPost('/siteadmin/decision',{...payload,decision:'approve'},roleEnv,{cookie:agencyCookie})).status,403);
+ assert.equal((await syntheticPost('/promovo-admin/status',payload,roleEnv,{cookie:agencyCookie})).status,400);
+ assert.equal((await syntheticPost('/promovo-admin/decision',{...payload,decision:'approve'},roleEnv,{cookie:agencyCookie})).status,403);
  assert.equal((await syntheticPost('/siteadmin/decision',{...payload,decision:'approve'},roleEnv,{cookie})).status,303);
  assert.equal((await syntheticPost('/siteadmin/mail-log',{...payload},roleEnv,{cookie})).status,403);
  assert.equal((await syntheticPost('/siteadmin/decision',{...payload,updated:'stale',decision:'approve'},roleEnv,{cookie})).status,409);
+ assert.equal((await syntheticPost('/promovo-admin/login',{password:env.ADMIN_PASSWORD},adminEnv)).status,401);
+ assert.equal((await syntheticPost('/siteadmin/login',{password:testAgency},adminEnv)).status,401);
+ assert.equal((await get('/promovo-admin',agencyConfig,{cookie})).status,200);
+ assert((await (await get('/promovo-admin',agencyConfig,{cookie})).text()).includes('Promovo management'));
+ assert(!(await (await get('/promovo-admin',agencyConfig,{cookie})).text()).includes('Signed in as Promovo management'));
+ assert((await (await get('/siteadmin',agencyConfig,{cookie:agencyCookie})).text()).includes('Welcome back'));
+ assert.equal((await syntheticPost('/promovo-admin/status',payload,roleEnv,{cookie})).status,303);
+ assert(agencyCookie.startsWith('__Host-promovo_session='));
+ assert.equal((await get('/promovo-admin',bound)).status,503);
+ console.log('Separate URL checks: client password rejected by management; management password rejected by client; separate cookies, locked configuration, server-side access checks passed.');
  console.log('Role separation and review tests: client/agency login, restricted status and mail actions, approval, stale-version rejection passed.');
  console.log('Workspace smoke tests: authenticated overview, charts, image library, request form and blocked unauthenticated attachments passed.');
 }
 const logout=await post('/siteadmin/logout',{}, {cookie});assert.equal(logout.status,303);assert(logout.headers.get('set-cookie').includes('Max-Age=0'));
 assert.equal((await get('/siteadmin',env,{cookie:'__Host-portal_session=invalid'})).status,200);
-if(mainSite){await writeFile('portal/generated-main-admin.mjs',moduleCode);console.log('Main-domain admin authentication tests passed; generated server module is not published as a static asset.');process.exit(0)}
+if(mainSite){await writeFile('portal/generated-main-admin.mjs',moduleCode);await writeFile('portal/generated-management-admin.mjs',managementCode);console.log('Main-domain admin authentication tests passed; generated server module is not published as a static asset.');process.exit(0)}
 await rm('dist-admin',{recursive:true,force:true});await mkdir('dist-admin',{recursive:true});
 await writeFile('dist-admin/_worker.js',moduleCode);
 await writeFile('dist-admin/index.html','<!doctype html><html lang="en"><head><meta name="robots" content="noindex,nofollow"><title>Private portal</title></head><body>Private portal</body></html>');
