@@ -1,0 +1,27 @@
+name: Import and optimise approved website media
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/localise_website_media.py
+      - .github/workflows/localise-website-media.yml
+permissions:
+  contents: write
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install Pillow==11.3.0
+      - run: python scripts/localise_website_media.py
+      - name: Store independently hosted assets
+        run: |
+          git config user.name "promovo-review-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/site images/clinicians/*-320.webp images/clinicians/*-480.webp scripts/local-image-report.json
+          git diff --cached --quiet || git commit -m "Store optimised clinic media and responsive portraits"
+          git push
