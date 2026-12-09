@@ -11,6 +11,9 @@ const sitemap=await readFile('sitemap.xml','utf8');
 const routes=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>new URL(x[1])).map(u=>{if(u.origin!==canonical)throw Error('Unexpected sitemap origin');return u.pathname});
 if(routes.length!==27)throw Error('Unexpected canonical route count');
 const aliases=['/services','/copy-of-faq','/recommended-services'];
+// Keep enquiry pathways functional, but do not target transactional forms in organic search.
+const nonIndexable=['/adult-pre-booking','/child-pre-booking'];
+const searchRoutes=routes.filter(route=>!nonIndexable.includes(route));
 const [a1,a2,a3,a4]=await Promise.all(['app1.js','app2.js','app3.js','app4.js'].map(p=>readFile(p,'utf8')));
 const prefix=a4.slice(0,a4.indexOf('function setMeta('));
 const routeContent=new Function([a1,a2,a3,prefix,'return routes;'].join('\n'))();
@@ -19,7 +22,7 @@ for(const route of [...routes,...aliases,'/siteadmin']){
  let html=await readFile(path,'utf8');
  if(route!=='/siteadmin'){
    if(!html.includes('<h1>')||!html.includes('noindex,nofollow'))throw Error('Invalid input page: '+route);
-   html=html.replace(/<meta name="robots" content="noindex,nofollow">/,aliases.includes(route)?'<meta name="robots" content="noindex,follow">':'<meta name="robots" content="index,follow">').replace('preview intentionally noindex','production');
+   html=html.replace(/<meta name="robots" content="noindex,nofollow">/,(aliases.includes(route)||nonIndexable.includes(route))?'<meta name="robots" content="noindex,follow">':'<meta name="robots" content="index,follow">').replace('preview intentionally noindex','production');
    html=html.replace(/<div\s+class="preview-bar"[^>]*>[\s\S]*?<\/div>/gi,'');
    if(/DEVELOPMENT PREVIEW|class="preview-bar"/i.test(html))throw Error('Development banner leaked into production: '+route);
    if(!routeContent[route])throw Error('Missing prerendered content '+route);
@@ -31,8 +34,10 @@ for(const route of [...routes,...aliases,'/siteadmin']){
 }
 for(const file of ['app1.js','app2.js','app3.js','app4.js','styles.css','client-review-nov23.css','portrait-polish.css','portrait-polish.js','navigation-review.js','favicon.svg','logo-header.jpg','logo-main.jpg','sitemap.xml']){
  let contents=await readFile(file);
+ if(file==='sitemap.xml')contents=Buffer.from(sitemap.split('\n').filter(line=>!nonIndexable.some(route=>line.includes('<loc>'+canonical+route+'</loc>'))).join('\n'));
  if(/^app[123]\.js$/.test(file))contents=Buffer.from(carouselSizes(localise(optimise(contents.toString()))));
  if(file==='app4.js')contents=Buffer.from(localise(contents.toString(),{metadata:true}).replace("if(/\\.onrender\\.com$/i.test(location.hostname)){","if(false){").replace('function render(path){','function render(path,preserve=false){').replace("  document.getElementById('app').innerHTML=routes[path]||header('Page not found','Please return to the homepage.');","  if(!preserve)document.getElementById('app').innerHTML=routes[path]||header('Page not found','Please return to the homepage.');").replace('\nrender(getReviewRoute());','\nconst initialRoute=getReviewRoute().replace(/\\/+$/,\'\')||\'/\';\nrender(initialRoute,document.body.dataset.prerendered===\'yes\'&&document.body.dataset.reviewPath===initialRoute);'));
+ if(file==='app4.js')contents=Buffer.from(contents.toString().replace('  document.title=data.title;','  setMeta(\'robots\', [\'/adult-pre-booking\',\'/child-pre-booking\'].includes(canonicalPath)||legacyCanonical[path]?\'noindex,follow\':\'index,follow\');\n  document.title=data.title;'));
  if(file.endsWith('.css'))contents=Buffer.from(localise(contents.toString(),{css:true}));
  await writeFile(join(out,file),contents);
 }
@@ -65,7 +70,10 @@ for(const route of routes){
 }
 for(const file of ['app1.js','app2.js','app3.js','app4.js'])if(internalReview.test(await readFile(join(out,file),'utf8')))throw Error('Internal review wording in '+file);
 console.log('Launch QA: '+routes.length+' canonical pages checked; '+issues.length+' structural/internal-link warnings. '+JSON.stringify([...new Set(issues)]));
-console.log('Production build: '+routes.length+' indexable canonical pages, protected admin gateway, 3 legacy fallbacks; development and source files excluded.');
+const publicSitemap=await readFile(join(out,'sitemap.xml'),'utf8');
+if((publicSitemap.match(/<loc>/g)||[]).length!==searchRoutes.length)throw Error('Unexpected public sitemap count');
+for(const route of nonIndexable){const h=await readFile(join(out,route.slice(1),'index.html'),'utf8');if(!h.includes('<meta name="robots" content="noindex,follow">')||publicSitemap.includes('<loc>'+canonical+route+'</loc>'))throw Error('Enquiry route indexing protection failed: '+route);}
+console.log('Production build: '+searchRoutes.length+' indexable canonical pages, '+nonIndexable.length+' noindex enquiry routes, protected admin gateway, 3 legacy fallbacks; development and source files excluded.');
 
 // Generate a Google image sitemap from the actual published HTML (not decorative CSS).
 const xml=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -89,7 +97,7 @@ for(const route of routes){
    else externalCount++;
    imgs.add(u.href);uniqueImages.add(u.href);
  }
- if(imgs.size){imageCount+=imgs.size;entries.push('  <url><loc>'+xml(canonical+route)+'</loc>'+[...imgs].map(u=>'<image:image><image:loc>'+xml(u)+'</image:loc></image:image>').join('')+'</url>');}
+ if(imgs.size&&!nonIndexable.includes(route)){imageCount+=imgs.size;entries.push('  <url><loc>'+xml(canonical+route)+'</loc>'+[...imgs].map(u=>'<image:image><image:loc>'+xml(u)+'</image:loc></image:image>').join('')+'</url>');}
 }
 await writeFile(join(out,'image-sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'+entries.join('\n')+'\n</urlset>\n');
 console.log('Image SEO QA: '+altCount+' HTML image instances have nonempty ALT; '+uniqueImages.size+' unique content images, '+imageCount+' page/image associations, '+entries.length+' image-bearing pages; '+externalCount+' external image references.');
