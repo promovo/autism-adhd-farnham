@@ -1,0 +1,185 @@
+
+// Main-site workspace, deliberately separate from the public site and legacy Render portal.
+// D1 stores business-only requests and communication events; no clinical records.
+const wsNav=[['overview','Overview'],['website','My website & images'],['requests','Change requests'],['communications','Communications'],['analytics','Website analytics'],['seo','SEO & AI search'],['ads','Google Ads'],['local','Local visibility'],['reports','Reports & documents'],['settings','Connections & settings']];
+const wsPages=[['/','Home'],['/choose-your-assessment','Choose your assessment'],['/adult-assessments','Adult assessments'],['/adult-adhd-assessment','Adult ADHD'],['/adult-autism-assessment','Adult autism'],['/combined-adult-autism-adhd-assessment','Adult combined'],['/child-young-person-assessments','Child assessments'],['/child-adhd-assessment','Child ADHD'],['/child-autism-assessment','Child autism'],['/combined-child-autism-adhd-assessment','Child combined'],['/autism-assessment-under-fives','Under-fives'],['/autism-adhd-women','Women'],['/pda-demand-avoidant-presentation','PDA'],['/how-assessments-work','How it works'],['/post-assessment-advice','Post-assessment advice'],['/fees','Fees'],['/our-team','Meet the team'],['/faq','FAQs'],['/local-resources','Local resources'],['/contact','Contact'],['/free-consultation','Free consultation'],['/adult-pre-booking','Adult pre-booking'],['/child-pre-booking','Child pre-booking'],['/ehcp-expert-witness-reports','Speech therapy'],['/autism-adhd-assessments-surrey','Surrey'],['/autism-adhd-assessments-hampshire','Hampshire'],['/privacy-policy','Privacy policy'],['All pages','Across the website']];
+const wsImages=[
+ ['woodland','Woodland background'],['consultation','Consultation setting'],['adult-assessment','Adult assessment'],['child-assessment','Child assessment'],['farnham-clinic','Farnham clinic'],['pda','PDA illustration'],['clinic-logo','Clinic logo'],['speech-therapy-logo','Speech Therapy logo']
+].map(([id,label])=>({id:'site/'+id,label,src:'/images/site/'+id+'.webp'})).concat([
+ ['lisa-mayatt','Lisa Mayatt'],['dr-gopal-venkat','Dr Gopal Venkat'],['dr-joseph-chukwu','Dr Joseph Chukwu'],['dr-aimee-hayter','Dr Aimee Hayter'],['dr-daniela-di-basilio','Dr Daniela Di Basilio'],['nordette-small','Nordette Small'],['karen-cooper','Karen Cooper'],['beccy-muggeridge','Beccy Muggeridge'],['deepika-sharma','Deepika Sharma'],['jess-wilson','Jess Wilson'],['sarah-grieve','Sarah Grieve']
+].map(([id,label])=>({id:'clinicians/'+id,label,src:'/images/clinicians/'+id+'-320.webp'})),[
+ ['highly-specialist-professionals','Specialist professionals'],['extensive-nhs-experience','NHS experience'],['recognised-assessment-tools','Assessment tools'],['multidisciplinary-approach','Multidisciplinary team'],['personalised-process','Personalised process'],['clear-reports-next-steps','Reports and next steps']
+].map(([id,label])=>({id:'why-choose/'+id,label,src:'/images/why-choose/'+id+'.webp'})));
+const wsTypes=['Website content','Image or design change','New page or feature','SEO','Google Ads','Technical issue','Other'];
+const wsCSS='.workspace .side{position:sticky;top:0;height:100vh;overflow:auto}.workspace .side nav{gap:3px}.workspace .side nav a{padding:9px 12px}.workspace .content{max-width:1450px;margin:0 auto}.workspace .hero{background:linear-gradient(110deg,#214b3b,#426c52);color:#fff9ed;padding:28px}.workspace .hero .eyebrow,.workspace .hero .muted{color:#e6d9a8}.workspace .hero .btn{background:#f9edce;color:#214b3b;border-color:#f9edce}.workspace .hero .btn.alt{background:transparent;color:#fff;border-color:#bbcdbd}.workspace .card{box-shadow:0 4px 18px #214b3b08}.workspace .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}.ws-kicker{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8b6d11}.ws-chart{display:grid;gap:9px;margin:16px 0}.ws-bar-row{display:grid;grid-template-columns:minmax(92px,1fr) 2fr auto;gap:10px;align-items:center;font-size:12px}.ws-bar-track{height:13px;background:#e7ede4;border-radius:5px;overflow:hidden}.ws-bar-track span{display:block;height:100%;background:#648b6c;border-radius:5px}.ws-bar-row strong{font-variant-numeric:tabular-nums}.ws-chart-label{overflow-wrap:anywhere}.ws-media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px}.ws-image{padding:10px;display:flex;flex-direction:column;gap:9px}.ws-image img{width:100%;height:120px;object-fit:contain;background:#edf0e9;border-radius:8px}.ws-image .btn{font-size:12px;padding:8px}.ws-status{display:inline-block;border-radius:20px;padding:3px 9px;font-size:12px;background:#e7ede4;color:#214b3b;font-weight:650}.ws-events{list-style:none;padding:0;margin:0}.ws-events li{border-left:2px solid #d0ddcb;padding:5px 0 15px 15px;margin-left:5px}.ws-detail{white-space:pre-wrap;overflow-wrap:anywhere}.ws-date{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.ws-date>div{flex:1 1 140px}.ws-date label{margin-top:0}.ws-inline{display:inline-block;margin:5px 8px 5px 0}.workspace .btn:focus-visible,.workspace button:focus-visible,.workspace input:focus-visible,.workspace select:focus-visible,.workspace textarea:focus-visible{outline:3px solid #c29a1a;outline-offset:2px}.workspace .table td{vertical-align:top}.ws-small{font-size:12px}.ws-note{border-left:3px solid #c29a1a;padding:10px 13px;background:#f9f0df;margin:10px 0}.ws-media-grid .card{min-width:0}.ws-status-complete{background:#d8ebd8}.ws-status-progress{background:#f4e7c7}.ws-link{color:#214b3b;text-decoration:underline}.ws-file{font-size:12px;overflow-wrap:anywhere}.ws-nav-heading{color:#d9e6d8;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:0 12px}@media(max-width:800px){.workspace .side{position:static;height:auto}.workspace .side nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.workspace .side nav a{padding:9px 8px}.workspace .content{padding:20px 14px}.workspace .hero{padding:20px}.ws-bar-row{grid-template-columns:minmax(76px,1fr) 1.25fr auto;gap:6px}.ws-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}';
+const wsLink=(href,label,alt=true)=>'<a class="btn'+(alt?' alt':'')+'" href="'+esc(href)+'">'+esc(label)+'</a>';
+const wsExternal=(href,label)=>'<a class="btn alt" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
+const wsView=(view,extra='')=>base+'?view='+encodeURIComponent(view)+extra;
+const wsSection=(title,body)=>'<section class="section"><h2>'+esc(title)+'</h2>'+body+'</section>';
+const wsMetric=(label,value,note='')=>'<div class="card"><div class="muted">'+esc(label)+'</div><div class="metric">'+esc(value??'—')+'</div><small>'+esc(note)+'</small></div>';
+const wsGrid=(...cells)=>'<div class="grid">'+cells.join('')+'</div>';
+const wsTime=s=>{const d=new Date(s);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'}).format(d):'—'};
+const wsPageLabel=p=>wsPages.find(x=>x[0]===p)?.[1]||p;
+const wsImageLabel=id=>wsImages.find(x=>x.id===id)?.label||id;
+const wsStatus=s=>'<span class="ws-status'+(s==='Completed'?' ws-status-complete':s==='In progress'?' ws-status-progress':'')+'">'+esc(s)+'</span>';
+const wsSelect=(name,options,chosen='')=>'<select id="'+name+'" name="'+name+'">'+options.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===chosen?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>';
+const wsSafeNumber=v=>{if(typeof v==='number')return Number.isFinite(v)&&v>=0?v:null;if(typeof v!=='string'||!/^[$£€]?\s*\d[\d,]*(?:\.\d+)?%?$/.test(v.trim()))return null;const n=Number(v.replace(/[$£€,%\s]/g,''));return Number.isFinite(n)&&n>=0?n:null};
+const wsFmt=n=>new Intl.NumberFormat('en-GB',{maximumFractionDigits:2}).format(n);
+function wsBars(title,items,note='',units=''){
+ const data=items.map(x=>({label:String(x.label??''),value:wsSafeNumber(x.value)})).filter(x=>x.label&&x.value!==null).slice(0,30);
+ if(!data.length)return '<div class="card"><h3>'+esc(title)+'</h3><p class="muted">No verified values available for this chart yet.</p></div>';
+ const max=Math.max(1,...data.map(x=>x.value));
+ return '<div class="card"><h3>'+esc(title)+'</h3>'+(note?'<p class="muted">'+esc(note)+'</p>':'')+'<div class="ws-chart" role="group" aria-label="'+esc(title)+'">'+data.map(x=>'<div class="ws-bar-row"><span class="ws-chart-label">'+esc(x.label)+'</span><div class="ws-bar-track" aria-hidden="true"><span style="width:'+Math.min(100,100*x.value/max).toFixed(2)+'%"></span></div><strong>'+esc(units+wsFmt(x.value))+'</strong></div>').join('')+'</div><small>Scale starts at zero; maximum shown '+esc(units+wsFmt(max))+'.</small></div>';
+}
+const wsValid=r=>!!(r?.period&&r?.source);
+const wsNote=r=>wsValid(r)?String(r.period)+' · '+String(r.source)+' · reported snapshot, not live':'No connected reporting data';
+const wsSeries=(r,field,k,label)=>wsValid(r)&&Array.isArray(r[field])?r[field].map(x=>({label:x?.[label],value:x?.[k]})):[];
+
+function wsDaily(r,params){
+ if(!wsValid(r)||!Array.isArray(r.daily))return [];
+ let data=r.daily.filter(x=>x&&typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&Number.isFinite(Date.parse(x.date))).sort((a,b)=>a.date.localeCompare(b.date));
+ const from=params.get('from')||'',to=params.get('to')||'';
+ if(/^\d{4}-\d{2}-\d{2}$/.test(from))data=data.filter(x=>x.date>=from);
+ if(/^\d{4}-\d{2}-\d{2}$/.test(to))data=data.filter(x=>x.date<=to);
+ return data.slice(-30);
+}
+function wsDateForm(view,params){return '<form class="card ws-date" method="get" action="'+base+'"><input type="hidden" name="view" value="'+esc(view)+'"><div><label for="from">Chart start date</label><input id="from" name="from" type="date" value="'+esc(params.get('from')||'')+'"></div><div><label for="to">Chart end date</label><input id="to" name="to" type="date" value="'+esc(params.get('to')||'')+'"></div><button type="submit">Apply dates</button>'+wsLink(wsView(view),'Reset')+'<p class="muted" style="flex-basis:100%;margin:0">Applies only to available dated chart rows (up to 30 most recent days in the range). Summary cards and original tables retain their stated snapshot period. Missing days are not treated as zero.</p></form>'}
+function wsSource(name,r,url,detail){return '<div class="card"><h3>'+esc(name)+'</h3><p class="muted">'+esc(detail)+'</p><span class="ws-status">'+(wsValid(r)?'Snapshot available':'Data connection needed')+'</span><p class="muted" style="margin-top:9px">'+esc(wsNote(r))+'</p>'+wsExternal(url,'Open account')+'</div>'}
+function wsLayout(page,view,title,body){
+ return page(title,'<div class="shell workspace"><aside class="side"><div class="brand"><span class="mark" aria-hidden="true">∞</span><span>Autism &amp; ADHD<br>FARNHAM<br><small>Client workspace</small></span></div><div class="ws-nav-heading">Website management</div><nav aria-label="Dashboard sections">'+wsNav.map(([v,l])=>'<a href="'+wsView(v)+'"'+(v===view?' class="active" aria-current="page"':'')+'>'+esc(l)+'</a>').join('')+'</nav><div class="end"><form action="'+base+'/logout" method="post"><button class="logout">Sign out</button></form></div></aside><main class="content"><div class="top"><div><div class="eyebrow">Promovo · Website management</div><h1>'+esc(title)+'</h1><p class="muted">Autism &amp; ADHD Assessments Farnham</p></div>'+wsLink(wsView('requests')+'&new=1','+ Request an update',false)+'</div>'+body+'<p class="footer">Private website management workspace. Do not enter patient or clinical information. Managed by Promovo Creative Marketing.</p></main></div>').replace('</style>',wsCSS+'</style>');
+}
+async function wsRows(db,sql,args=[]){const p=db.prepare(sql);return (await (args.length?p.bind(...args):p).all()).results||[]}
+async function wsOne(db,sql,args=[]){const p=db.prepare(sql);return (args.length?p.bind(...args):p).first()}
+const wsEvent=(db,id,kind,actor,summary,now=new Date().toISOString())=>db.prepare('INSERT INTO request_events(request_id,created_at,kind,actor,summary) VALUES(?,?,?,?,?)').bind(id,now,kind,actor,summary);
+function wsHistory(rows){return rows.length?'<ol class="ws-events">'+rows.map(r=>'<li><strong>'+esc(r.kind)+'</strong> <small>'+esc(r.request_id||'')+' · '+esc(r.actor)+' · '+esc(wsTime(r.created_at))+'</small><div class="ws-detail">'+esc(r.summary)+'</div></li>').join('')+'</ol>':'<p class="muted">No activity has been recorded yet.</p>'}
+function wsRequestForm(params){
+ const image=wsImages.some(x=>x.id===params.get('image'))?params.get('image'):'';
+ const selectedPage=wsPages.some(x=>x[0]===params.get('page'))?params.get('page'):'/';
+ return '<div class="card"><h2>Request a website update</h2><p>Choose the page and type of change, then describe exactly what should be changed. The request is saved immediately; it does not publish anything to the website.</p><div class="notice">Website changes only. Never include patient details, medical reports, appointment information, or identifiable clinical photographs.</div><form method="post" action="'+base+'/request" enctype="multipart/form-data"><div class="formgrid"><div><label for="type">Type of update</label>'+wsSelect('type',wsTypes.map(x=>[x,x]),image?'Image or design change':'Website content')+'</div><div><label for="priority">Priority</label>'+wsSelect('priority',[['Normal','Normal'],['Time-sensitive','Time-sensitive']],'Normal')+'</div></div><label for="page">Website page</label>'+wsSelect('page',wsPages,selectedPage)+'<label for="subject">Short title</label><input id="subject" name="subject" required maxlength="120" placeholder="e.g. Replace the photograph on the homepage"><label for="details">What should we change?</label><textarea id="details" name="details" required maxlength="3000" placeholder="Current wording or image, new wording or image, and any design notes"></textarea><label for="image_ref">Existing image to change (optional)</label>'+wsSelect('image_ref',[['','No existing image selected'],...wsImages.map(x=>[x.id,x.label])],image)+(image?'<p class="muted">Selected image: '+esc(wsImageLabel(image))+'</p>':'')+'<label for="attachment">Replacement image or screenshot (optional)</label><input id="attachment" name="attachment" type="file" accept="image/jpeg,image/png,image/webp"><p class="muted">One JPG, PNG or WebP image, maximum 1 MB. Larger images can be shared via a restricted project Google Drive link in the notes. Use only approved website imagery. Uploaded files are private, not published.</p><label><input type="checkbox" name="confirm" value="yes" style="width:auto" required> I confirm this request contains no patient or sensitive clinical information.</label><button type="submit">Submit &amp; save request</button></form></div>';
+}
+function wsRequestTable(rows){return rows.length?'<div class="report-scroll"><table class="table"><thead><tr><th>Reference</th><th>Request</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><a class="ws-link" href="'+wsView('requests','&id='+encodeURIComponent(r.id))+'">'+esc(r.id)+'</a></td><td><strong>'+esc(r.subject)+'</strong><br><small>'+esc(wsPageLabel(r.page))+' · '+esc(r.category)+'</small></td><td>'+esc(r.priority)+'</td><td>'+wsStatus(r.status)+'</td><td>'+esc(wsTime(r.updated_at))+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No website requests yet. Your first submitted request will appear here.</p>'}
+const wsPostForm=(path,id,label,alt=false)=>'<form class="ws-inline" method="post" action="'+base+'/'+path+'"><input type="hidden" name="id" value="'+esc(id)+'"><button'+(alt?' class="btn alt"':'')+' type="submit">'+esc(label)+'</button></form>';
+async function wsRequestDetail(db,id){
+ const r=await wsOne(db,'SELECT * FROM requests WHERE id=?',[id]);if(!r)return '<div class="notice">Request not found.</div>';
+ const events=await wsRows(db,'SELECT * FROM request_events WHERE request_id=? ORDER BY id DESC LIMIT 100',[id]);
+ const img=await wsOne(db,'SELECT filename,mime,length(bytes) AS size FROM request_images WHERE request_id=?',[id]);
+ return '<div class="card"><p class="muted">'+esc(r.id)+' · Created '+esc(wsTime(r.created_at))+'</p><h2>'+esc(r.subject)+'</h2>'+wsStatus(r.status)+'<p class="muted" style="margin-top:10px">'+esc(wsPageLabel(r.page))+' · '+esc(r.category)+' · '+esc(r.priority)+'</p><p class="ws-detail">'+esc(r.details)+'</p>'+(r.image_ref?'<p>Existing image: '+esc(wsImageLabel(r.image_ref))+'</p>':'')+(img?'<p class="ws-file">Private attachment: '+esc(img.filename)+' ('+wsFmt(Math.ceil(img.size/1024))+' KB) '+wsLink(base+'/image/'+encodeURIComponent(id),'Download')+'</p>':'')+'<div class="line"></div><h3>Notify Promovo</h3><p class="muted">Your request is already stored. Prepare an email containing its reference and project link. Email is not sent automatically.</p>'+wsPostForm('email',id,'Prepare notification email')+wsPostForm('email-record',id,'Record email sent by me',true)+'<p class="muted">A self-reported send is not mailbox or delivery confirmation.</p><div class="line"></div><form method="post" action="'+base+'/comment"><input type="hidden" name="id" value="'+esc(id)+'"><label for="comment">Add a clarification</label><textarea id="comment" name="comment" required maxlength="1500" placeholder="Website-related notes only, no patient information"></textarea><button type="submit">Save note</button></form></div><div class="card report-block"><h2>Request history</h2>'+wsHistory(events)+'</div>';
+}
+function wsReportSection(report,ids){const s=reporting(report);const pieces=[...s.matchAll(/<section class="section" id="([^"]+)">[\s\S]*?<\/section>/g)];return pieces.filter(m=>ids.includes(m[1])).map(m=>m[0]).join('')}
+async function wsDashboard(req,env,report,projectUrl,page,extra=''){
+ const db=env.WORKSPACE_DB,u=new URL(req.url),p=u.searchParams;
+ const view=wsNav.some(x=>x[0]===p.get('view'))?p.get('view'):'overview';
+ const title=wsNav.find(x=>x[0]===view)[1];
+ const ads=report.ads||{},traffic=report.traffic||{},gsc=report.search||{},bing=report.bing||{},local=report.local||{},health=report.performance||{};
+ let content='';
+ if(view==='overview'){
+  const totals=await wsOne(db,"SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN status NOT IN ('Completed','Cancelled') THEN 1 ELSE 0 END),0) AS open, COALESCE(SUM(CASE WHEN status='Completed' THEN 1 ELSE 0 END),0) AS done FROM requests");
+  const history=await wsRows(db,'SELECT request_id,created_at,kind,actor,summary FROM request_events ORDER BY id DESC LIMIT 8');
+  const a=audit();
+  content='<div class="hero"><div class="eyebrow">Your private workspace</div><h2>Welcome to your website dashboard</h2><p>Manage website changes, view marketing reports, and keep track of project communications.</p><div class="links">'+wsLink(wsView('requests','&new=1'),'Request a website change',false)+wsExternal(web,'View live website')+'</div></div>'+
+  wsGrid(wsMetric('Open requests',totals?.open??0,'Saved in your workspace'),wsMetric('Completed requests',totals?.done??0,'Recorded by Promovo'),wsMetric('Website visitors',wsValid(traffic)?traffic.visitors:'—',wsValid(traffic)?traffic.period:'Connect GA4'),wsMetric('Google search clicks',wsValid(gsc)?gsc.clicks:'—',wsValid(gsc)?gsc.period:'Connect Search Console'),wsMetric('SEO checklist',a.score===null?'—':a.score+'%','Automated source checks, not rankings'),wsMetric('Google Ads clicks',wsValid(ads)?ads.clicks:'—',wsValid(ads)?ads.period:'Connect Google Ads'))+
+  '<div class="report-columns">'+wsBars('Request status',[{label:'Open',value:totals?.open??0},{label:'Completed',value:totals?.done??0}],'Actual saved requests')+wsBars('Paid search activity',wsValid(ads)?[{label:'Impressions',value:ads.impressions},{label:'Clicks',value:ads.clicks}]:[],wsNote(ads))+'</div><div class="card report-block"><h2>Recent activity</h2>'+wsHistory(history)+wsLink(wsView('communications'),'View communications')+'</div>';
+ }else if(view==='website'){
+  content='<div class="card"><h2>Manage your website</h2><p>View the live site or choose a page and image to request a replacement. Changes are reviewed by Promovo before publication.</p><div class="links">'+wsExternal(web,'Visit live site')+wsLink(wsView('requests','&new=1'),'Request a new page')+'</div></div><div class="card report-block"><h2>Website pages</h2><div class="report-scroll"><table class="table"><thead><tr><th>Page</th><th>Actions</th></tr></thead><tbody>'+wsPages.filter(x=>x[0].startsWith('/')).map(([url,label])=>'<tr><td>'+esc(label)+'</td><td>'+wsExternal(new URL(url,web).href,'View')+' '+wsLink(wsView('requests','&new=1&page='+encodeURIComponent(url)),'Request edit')+'</td></tr>').join('')+'</tbody></table></div></div><h2 class="report-block">Website image library</h2><p class="muted">Select an existing website image to request a replacement. The library uses approved public assets only.</p><div class="ws-media-grid">'+wsImages.map(x=>'<div class="card ws-image"><img src="'+esc(x.src)+'" alt="'+esc(x.label)+'" loading="lazy" decoding="async"><strong>'+esc(x.label)+'</strong>'+wsLink(wsView('requests','&new=1&image='+encodeURIComponent(x.id)),'Request replacement')+'</div>').join('')+'</div>';
+ }else if(view==='requests'){
+  const selected=p.get('id');
+  if(selected)content=wsLink(wsView('requests'),'All requests')+await wsRequestDetail(db,selected);
+  else{const rows=await wsRows(db,'SELECT id,subject,category,page,priority,status,updated_at FROM requests ORDER BY updated_at DESC LIMIT 200');content=(p.get('new')==='1'||p.has('image')||p.has('page')?wsRequestForm(p):'<div class="hero"><h2>Website requests</h2><p>Submit a change and follow its progress. Every submission receives a permanent reference.</p>'+wsLink(wsView('requests','&new=1'),'New request',false)+'</div>')+'<div class="card report-block"><h2>Request log</h2>'+wsRequestTable(rows)+'</div>'}
+ }else if(view==='communications'){
+  const events=await wsRows(db,'SELECT request_id,created_at,kind,actor,summary FROM request_events ORDER BY id DESC LIMIT 200');
+  content='<div class="card"><h2>Project communications</h2><p>Request submissions, clarifications and notification activity are recorded here. Email drafts, self-reported sends and confirmed mail events are distinct. Inbox synchronisation is not connected.</p>'+wsHistory(events)+'</div>';
+ }else if(view==='analytics'){
+  const daily=wsDaily(traffic,p);
+  content=wsDateForm(view,p)+'<div class="report-columns report-block">'+wsBars('Sessions over time',daily.map(x=>({label:x.date,value:x.sessions})),wsNote(traffic))+wsBars('Visitors over time',daily.map(x=>({label:x.date,value:x.visitors})),wsNote(traffic))+wsBars('Traffic channels',wsSeries(traffic,'sources','sessions','channel'),wsNote(traffic))+wsBars('Device breakdown',wsSeries(traffic,'devices','sessions','device'),wsNote(traffic))+'</div><div class="report-block">'+wsReportSection(report,['traffic','enquiries'])+'</div>';
+ }else if(view==='seo'){
+  const daily=wsDaily(gsc,p),bdaily=wsDaily(bing,p);
+  content=wsDateForm(view,p)+'<div class="report-columns report-block">'+wsBars('Google clicks over time',daily.map(x=>({label:x.date,value:x.clicks})),wsNote(gsc))+wsBars('Google impressions over time',daily.map(x=>({label:x.date,value:x.impressions})),wsNote(gsc))+wsBars('Top Google search queries',wsSeries(gsc,'queries','clicks','query'),wsNote(gsc))+wsBars('Bing clicks over time',bdaily.map(x=>({label:x.date,value:x.clicks})),wsNote(bing))+'</div><div class="report-block">'+wsReportSection(report,['search','bing','technical','ai-visibility','actions'])+'</div>';
+ }else if(view==='ads'){
+  const daily=wsDaily(ads,p),yes=wsValid(ads);
+  content='<div class="hero"><h2>Your own Google Ads account</h2><p>Campaign spend, clicks, conversions and costs come from the clinic’s actual Google Ads reporting, not Wix. No account changes are made from this dashboard.</p>'+wsExternal('https://ads.google.com/','Open Google Ads')+'</div><p class="muted">'+esc(wsNote(ads))+'</p>'+wsGrid(wsMetric('Impressions',yes?ads.impressions:'—'),wsMetric('Clicks',yes?ads.clicks:'—'),wsMetric('CTR',yes?ads.ctr:'—'),wsMetric('Spend',yes?ads.spend:'—'),wsMetric('Average CPC',yes?ads.cpc:'—'),wsMetric('Tracked leads',yes?ads.leads:'—','Historical tracking; verify genuine enquiries'))+wsDateForm(view,p)+'<div class="report-columns report-block">'+wsBars('Ad clicks by day',daily.map(x=>({label:x.date,value:x.clicks})),wsNote(ads))+wsBars('Ad spend by day',daily.map(x=>({label:x.date,value:x.spend})),wsNote(ads),'£')+wsBars('Campaign clicks',wsSeries(ads,'campaigns','clicks','campaign'),wsNote(ads))+wsBars('Reported ad activity',yes?[{label:'Impressions',value:ads.impressions},{label:'Clicks',value:ads.clicks}]:[],wsNote(ads))+'</div>';
+ }else if(view==='local'){
+  content=wsSource('Google Business Profile',local,'https://business.google.com/','Local discovery, website visits, calls and directions.')+wsGrid(wsMetric('Profile views',wsValid(local)?local.views:'—'),wsMetric('Website clicks',wsValid(local)?local.websiteClicks:'—'),wsMetric('Call clicks',wsValid(local)?local.calls:'—'),wsMetric('Direction requests',wsValid(local)?local.directions:'—'))+wsBars('Local search terms',wsSeries(local,'queries','impressions','query'),wsNote(local));
+ }else if(view==='reports'){
+  content=wsGrid('<div class="card"><h3>Project document</h3><p>Content, feedback and project information.</p>'+(projectUrl?wsExternal(projectUrl,'Open project document'):'<p class="muted">Not connected.</p>')+'</div>','<div class="card"><h3>Technical SEO audit</h3><p>Download current automated page checklist.</p>'+wsLink(base+'/seo-audit.csv','Download CSV')+'</div>','<div class="card"><h3>Monthly performance reports</h3><p class="muted">No monthly reports imported yet.</p></div>','<div class="card"><h3>Invoices &amp; hosting</h3><p class="muted">Invoice and renewal integrations are not connected.</p></div>');
+ }else{
+  content='<div class="notice">Connection status reflects imported, verified snapshots, not authenticated live API access. No client health or appointment data is collected.</div>'+wsGrid(wsSource('Google Search Console',gsc,'https://search.google.com/search-console/','Organic clicks, impressions, ranking and indexing.'),wsSource('Google Analytics 4',traffic,'https://analytics.google.com/','Visitor behaviour and traffic sources.'),wsSource('Google Ads',ads,'https://ads.google.com/','Campaign performance from the clinic’s own account.'),wsSource('Bing Webmaster Tools',bing,'https://www.bing.com/webmasters/','Search performance and indexing.'),wsSource('Google Business Profile',local,'https://business.google.com/','Local search visibility.'),wsSource('PageSpeed Insights',health,'https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fwww.autismassessmentsfarnham.co.uk%2F','Measured page performance.'),'<div class="card"><h3>Request database</h3><span class="ws-status">Connected</span><p>Private project requests and communication history are stored in Cloudflare D1.</p></div>','<div class="card"><h3>Mail delivery</h3><span class="ws-status">Not connected</span><p>Requests and email draft events are recorded. Sending and delivery verification require a mail integration.</p></div>');
+ }
+ return wsLayout(page,view,title,extra+content);
+}
+// Server-side bounded upload: no SVG, HTML, PDF, or arbitrary content. Never serve inline.
+async function wsForm(req){
+ const ct=req.headers.get('content-type')||'',multipart=/^multipart\/form-data;\s*boundary=/i.test(ct),limit=multipart?1100000:16000;
+ if(!multipart&&!/^application\/x-www-form-urlencoded(?:;|$)/i.test(ct))throw Error('Invalid form type');
+ if(Number(req.headers.get('content-length'))>limit)throw Error('Image exceeds 1 MB');
+ const reader=req.body?.getReader();if(!reader)throw Error('Missing body');
+ let size=0;const parts=[];
+ while(true){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error('Request too large')}parts.push(value)}
+ return new Response(new Blob(parts),{headers:{'Content-Type':ct}}).formData();
+}
+function wsText(form,k,max){return typeof form.get(k)==='string'?form.get(k).trim().slice(0,max):''}
+function wsMime(bytes){
+ const a=new Uint8Array(bytes),starts=(p)=>p.every((v,i)=>a[i]===v);
+ if(a.length>=12&&starts([255,216,255]))return 'image/jpeg';
+ if(a.length>=24&&starts([137,80,78,71,13,10,26,10]))return 'image/png';
+ if(a.length>=16&&starts([82,73,70,70])&&[87,69,66,80].every((x,i)=>a[i+8]===x))return 'image/webp';
+ return '';
+}
+const wsId=()=> 'FAR-'+hex(crypto.getRandomValues(new Uint8Array(8))).toUpperCase();
+async function wsLoginAllowed(req,db,secret){
+ // Stable per-client pseudonymous limit, shared across worker isolates. No raw IP persisted.
+ const ip=req.headers.get('cf-connecting-ip')||'unknown';
+ const now=Date.now(),window=Math.floor(now/600000);
+ const bucket=hex(await crypto.subtle.sign('HMAC',await key(secret),encoder.encode('portal-login:'+ip+':'+window)));
+ const result=await db.batch([db.prepare('DELETE FROM login_limits WHERE expires<=?').bind(now),db.prepare('INSERT INTO login_limits(bucket,attempts,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts').bind(bucket,(window+1)*600000)]);
+ return Number(result[1].results?.[0]?.attempts||99)<=8;
+}
+async function wsHandle(req,env,report,projectUrl,page){
+ const db=env.WORKSPACE_DB,url=new URL(req.url),path=url.pathname.replace(/\/+$/,'');
+ if(req.method==='GET'&&path===base)return response(200,await wsDashboard(req,env,report,projectUrl,page));
+ if(req.method==='GET'&&path.startsWith(base+'/image/')){
+  const id=path.slice((base+'/image/').length);
+  if(!/^FAR-[A-F0-9]{16}$/.test(id))return response(404,'Attachment not found');
+  const a=await wsOne(db,'SELECT mime,bytes FROM request_images WHERE request_id=?',[id]);
+  if(!a)return response(404,'Attachment not found');
+  const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[a.mime];if(!ext)return response(404,'Attachment unavailable');
+  return new Response(new Uint8Array(a.bytes),{headers:{...headers,'Content-Type':a.mime,'Content-Disposition':'attachment; filename="'+id+'.'+ext+'"'}});
+ }
+ if(req.method!=='POST'||![base+'/request',base+'/comment',base+'/email',base+'/email-record'].includes(path))return null;
+ if(req.headers.get('origin')!==url.origin)return response(403,'Invalid request origin');
+ let f;try{f=await wsForm(req)}catch{return response(400,wsLayout(page,'requests','Request not saved','<div class="notice">The request or attachment is too large or invalid. Please return to the form and use a JPG, PNG or WebP under 1 MB.</div>'+wsLink(wsView('requests','&new=1'),'Back to request form')))}
+ const now=new Date().toISOString();
+ if(path===base+'/request'){
+  const type=wsText(f,'type',60),priority=wsText(f,'priority',30),pg=wsText(f,'page',200),subject=wsText(f,'subject',120),details=wsText(f,'details',3000),image=wsText(f,'image_ref',100);
+  if(!wsTypes.includes(type)||!['Normal','Time-sensitive'].includes(priority)||!wsPages.some(x=>x[0]===pg)||!subject||!details||wsText(f,'confirm',10)!=='yes'||(image&&!wsImages.some(x=>x.id===image)))return response(400,wsLayout(page,'requests','Request not saved','<div class="notice">Please complete the title, page, details and privacy confirmation.</div>'+wsLink(wsView('requests','&new=1'),'Return to form')));
+  const id=wsId(),file=f.get('attachment');
+  let upload=null;
+  if(file&&typeof file!=='string'&&file.size>0){
+   if(file.size>1048576)return response(400,wsLayout(page,'requests','Image too large','<div class="notice">Maximum attachment size is 1 MB. Use a restricted Drive link for larger files.</div>'+wsLink(wsView('requests','&new=1'),'Return')));
+   const bytes=await file.arrayBuffer(),mime=wsMime(bytes);
+   if(!mime||file.type!==mime)return response(400,wsLayout(page,'requests','Unsupported image','<div class="notice">Use a valid JPG, PNG or WebP image.</div>'+wsLink(wsView('requests','&new=1'),'Return')));
+   upload={bytes,mime,filename:id+'.'+{'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[mime]};
+  }
+  const statements=[db.prepare('INSERT INTO requests(id,created_at,category,page,subject,details,priority,status,image_ref,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(id,now,type,pg,subject,details,priority,'Received',image,now),wsEvent(db,id,'Request received','Client',subject,now)];
+  if(upload){statements.push(db.prepare('INSERT INTO request_images(request_id,filename,mime,bytes,created_at) VALUES(?,?,?,?,?)').bind(id,upload.filename,upload.mime,upload.bytes,now),wsEvent(db,id,'Image attached','Client','Private website image or screenshot attached.',now))}
+  await db.batch(statements);
+  return redirect(wsView('requests','&id='+encodeURIComponent(id)));
+ }
+ const id=wsText(f,'id',30);
+ if(!/^FAR-[A-F0-9]{16}$/.test(id))return response(404,'Request not found');
+ const r=await wsOne(db,'SELECT * FROM requests WHERE id=?',[id]);if(!r)return response(404,'Request not found');
+ if(path===base+'/comment'){
+  const comment=wsText(f,'comment',1500);if(!comment)return response(400,'Please enter a note');
+  await db.batch([wsEvent(db,id,'Clarification added','Client',comment,now),db.prepare('UPDATE requests SET updated_at=? WHERE id=?').bind(now,id)]);
+  return redirect(wsView('requests','&id='+encodeURIComponent(id)));
+ }
+ if(path===base+'/email-record'){
+  await wsEvent(db,id,'Email sent — self-reported','Client','Client recorded that they sent the notification. Mailbox and delivery not verified.',now).run();
+  return redirect(wsView('requests','&id='+encodeURIComponent(id)));
+ }
+ // Log the generated draft, not delivery. The client chooses whether to send.
+ const subject='Website change request '+id+' — '+r.subject;
+ const message='Hello Promovo,\n\nA website change request has been saved in the Farnham workspace.\nReference: '+id+'\nPage: '+wsPageLabel(r.page)+'\nPriority: '+r.priority+'\n\nPlease review the request here:\n'+web+'siteadmin?view=requests&id='+id+'\n\nThank you.';
+ const mailto='mailto:'+email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message);
+ await wsEvent(db,id,'Notification draft prepared','Client','Email draft to '+email+' · '+subject+' · not sent.',now).run();
+ return response(200,wsLayout(page,'requests','Email draft ready','<div class="card"><h2>Request '+esc(id)+' is saved</h2><p>Open your email application to send the notification. No email has been sent by this dashboard.</p><a class="btn" href="'+esc(mailto)+'">Open email draft</a> '+wsLink(wsView('requests','&id='+encodeURIComponent(id)),'Return to request')+'</div>'));
+}

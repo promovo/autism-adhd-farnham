@@ -5,6 +5,7 @@ import {audit} from '../portal/reporting.mjs';
 const server=await readFile('portal/server.mjs','utf8');
 const reporting=await readFile('portal/reporting.mjs','utf8');
 const worker=await readFile('portal/cloudflare-worker.mjs','utf8');
+const workspace=await readFile('portal/workspace.mjs','utf8');
 const a=audit();
 assert.equal(a.pages.length,27,'SEO snapshot must include all 27 canonical routes');
 const viewStart=server.indexOf('const style='),viewEnd=server.indexOf('const server=http.createServer');
@@ -15,7 +16,7 @@ assert(auditStart>=0&&auditEnd>auditStart);
 const reportCode=reporting.slice(0,auditStart).replace(/^import .+;\r?\n/gm,'')+'export function audit(){return '+JSON.stringify(a)+';}\n'+reporting.slice(auditEnd);
 assert(worker.includes('/* PORTAL_VIEWS */'));
 const mainSite=process.argv.includes('--main-site');
-const moduleCode=reportCode+'\n'+(mainSite?worker.replace("['farnham-siteadmin.pages.dev','admin.autismassessmentsfarnham.co.uk']","['www.autismassessmentsfarnham.co.uk']"):worker).replace('/* PORTAL_VIEWS */',()=>views);
+const moduleCode=reportCode+'\n'+workspace+'\n'+(mainSite?worker.replace("['farnham-siteadmin.pages.dev','admin.autismassessmentsfarnham.co.uk']","['www.autismassessmentsfarnham.co.uk']"):worker).replace('/* PORTAL_VIEWS */',()=>views);
 globalThis.crypto??=webcrypto;
 const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(moduleCode).toString('base64'));
 const origin=mainSite?'https://www.autismassessmentsfarnham.co.uk':'https://farnham-siteadmin.pages.dev';
@@ -33,6 +34,15 @@ const cookie=set.split(';')[0];
 const dashboard=await get('/siteadmin',env,{cookie});assert.equal(dashboard.status,200);assert((await dashboard.text()).includes('Your website dashboard'));
 const csv=await get('/siteadmin/seo-audit.csv',env,{cookie});assert.equal(csv.status,200);assert((await csv.text()).includes('Checklist score'));
 const draft=await post('/siteadmin/request',{type:'SEO',details:'Synthetic build test'},{cookie});assert.equal(draft.status,200);assert((await draft.text()).includes('Nothing has been sent or stored.'));
+if(mainSite){
+ const mock={prepare(sql){return {bind(){return this},async all(){return {results:[]}},async first(){return sql.includes('COUNT(*)')?{total:0,open:0,done:0}:null}}}};
+ const bound={...env,WORKSPACE_DB:mock,PORTAL_REPORT_JSON:JSON.stringify({ads:{period:'Synthetic test period',source:'Synthetic build only',impressions:100,clicks:10}})};
+ const overview=await get('/siteadmin',bound,{cookie});assert.equal(overview.status,200);const html=await overview.text();assert(html.includes('Welcome to your website dashboard')&&html.includes('Paid search activity'));
+ const library=await get('/siteadmin?view=website',bound,{cookie});assert.equal(library.status,200);assert((await library.text()).includes('Request replacement'));
+ const reqForm=await get('/siteadmin?view=requests&new=1',bound,{cookie});assert.equal(reqForm.status,200);assert((await reqForm.text()).includes('Submit &amp; save request'));
+ const blocked=await get('/siteadmin/image/FAR-AAAAAAAAAAAAAAAA',bound);assert.equal(blocked.status,303);
+ console.log('Workspace smoke tests: authenticated overview, charts, image library, request form and blocked unauthenticated attachments passed.');
+}
 const logout=await post('/siteadmin/logout',{}, {cookie});assert.equal(logout.status,303);assert(logout.headers.get('set-cookie').includes('Max-Age=0'));
 assert.equal((await get('/siteadmin',env,{cookie:'__Host-portal_session=invalid'})).status,200);
 if(mainSite){await writeFile('portal/generated-main-admin.mjs',moduleCode);console.log('Main-domain admin authentication tests passed; generated server module is not published as a static asset.');process.exit(0)}

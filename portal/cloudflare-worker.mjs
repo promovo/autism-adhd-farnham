@@ -4,7 +4,7 @@ const base='/siteadmin';
 const web='https://www.autismassessmentsfarnham.co.uk/';
 const email='info@promovo.co.uk';
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, private','X-Robots-Tag':'noindex, nofollow, noarchive','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'","Permissions-Policy":"camera=(), microphone=(), geolocation=()"};
+const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, private','X-Robots-Tag':'noindex, nofollow, noarchive','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'","Permissions-Policy":"camera=(), microphone=(), geolocation=()"};
 const response=(status,html,extra={})=>new Response(html,{status,headers:{...headers,...extra}});
 const redirect=(path,extra={})=>response(303,'',{Location:path,...extra});
 const cookie=t=>'__Host-portal_session='+t+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+(t?21600:0);
@@ -44,11 +44,16 @@ export default {async fetch(req,env){
   if(!configured)return response(503,page('Portal locked','<main class="login"><div class="loginbox">'+brand+'<h1>Secure access not activated</h1><p>The website administrator needs to configure portal access. No private information is available.</p><p><a href="'+web+'">Return to website</a></p></div></main>'));
   if(req.method==='GET'&&path==='/')return redirect(base);
   if(req.method==='GET'&&path===base+'/seo-audit.csv'){if(!await authenticated(req,secret))return redirect(base);return response(200,auditCSV(),{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="farnham-seo-audit.csv"'})}
+  if(env.WORKSPACE_DB){
+   const isAuth=await authenticated(req,secret);
+   if(isAuth){const handled=await wsHandle(req,env,report,projectUrl,page);if(handled)return handled}
+   else if(path.startsWith(base+'/image/'))return redirect(base);
+  }
   if(req.method==='GET'&&path===base)return response(200,await authenticated(req,secret)?dashboard():login());
   if(req.method==='POST'){
    if(req.headers.get('origin')!==url.origin)return response(403,login('Please reopen the portal directly in your browser and try again.'));
    if(path===base+'/login'){
-    if(!limit(req))return response(429,login('Too many sign-in attempts. Please try again later.'));
+    if(!(env.WORKSPACE_DB?await wsLoginAllowed(req,env.WORKSPACE_DB,secret):limit(req)))return response(429,login('Too many sign-in attempts. Please try again later.'));
     const b=await body(req);if(!await equal(b.get('password')||'',password))return response(401,login('The password is incorrect.'));
     return redirect(base,{'Set-Cookie':cookie(await token(secret))});
    }
