@@ -14,6 +14,8 @@ for(const route of [...routes,...aliases,'/siteadmin']){
  if(route!=='/siteadmin'){
    if(!html.includes('<h1>')||!html.includes('noindex,nofollow'))throw Error('Invalid input page: '+route);
    html=html.replace(/<meta name="robots" content="noindex,nofollow">/,aliases.includes(route)?'<meta name="robots" content="noindex,follow">':'<meta name="robots" content="index,follow">').replace('preview intentionally noindex','production');
+   html=html.replace(/<div\s+class="preview-bar"[^>]*>[\s\S]*?<\/div>/gi,'');
+   if(/DEVELOPMENT PREVIEW|class="preview-bar"/i.test(html))throw Error('Development banner leaked into production: '+route);
    html=html.replace(/20261208(?:seo2|forms1|emailonly|contactdesign)/g,'20261208production1');
  }
  await mkdir(join(out,route.slice(1)),{recursive:true});
