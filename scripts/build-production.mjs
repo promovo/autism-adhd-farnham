@@ -1,6 +1,7 @@
 import {readFile,writeFile,mkdir,cp,rm,readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {optimise} from './image-alt.mjs';
+import {localise,carouselSizes} from './localise-media.mjs';
 const out='dist';
 const canonical='https://www.autismassessmentsfarnham.co.uk';
 await rm(out,{recursive:true,force:true});
@@ -9,6 +10,9 @@ const sitemap=await readFile('sitemap.xml','utf8');
 const routes=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>new URL(x[1])).map(u=>{if(u.origin!==canonical)throw Error('Unexpected sitemap origin');return u.pathname});
 if(routes.length!==27)throw Error('Unexpected canonical route count');
 const aliases=['/services','/copy-of-faq','/recommended-services'];
+const [a1,a2,a3,a4]=await Promise.all(['app1.js','app2.js','app3.js','app4.js'].map(p=>readFile(p,'utf8')));
+const prefix=a4.slice(0,a4.indexOf('function setMeta('));
+const routeContent=new Function([a1,a2,a3,prefix,'return routes;'].join('\n'))();
 for(const route of [...routes,...aliases,'/siteadmin']){
  const path=join(route.slice(1),'index.html');
  let html=await readFile(path,'utf8');
@@ -17,18 +21,22 @@ for(const route of [...routes,...aliases,'/siteadmin']){
    html=html.replace(/<meta name="robots" content="noindex,nofollow">/,aliases.includes(route)?'<meta name="robots" content="noindex,follow">':'<meta name="robots" content="index,follow">').replace('preview intentionally noindex','production');
    html=html.replace(/<div\s+class="preview-bar"[^>]*>[\s\S]*?<\/div>/gi,'');
    if(/DEVELOPMENT PREVIEW|class="preview-bar"/i.test(html))throw Error('Development banner leaked into production: '+route);
-   html=html.replace(/20261208(?:seo2|forms1|emailonly|contactdesign)/g,'20261209imageSEO1');
+   if(!routeContent[route])throw Error('Missing prerendered content '+route);
+   html=html.replace(/<main id="app">[\s\S]*?<\/main>/,()=>'<main id="app">'+routeContent[route]+'</main>');
+   html=html.replace(/(\/(?:app[1-4]\.js|styles\.css|portrait-polish\.(?:css|js)|client-review-nov23\.css|navigation-review\.js)\?v=)[^"']+/g,'$120261209speed1');
  }
  await mkdir(join(out,route.slice(1)),{recursive:true});
- await writeFile(join(out,path),route==='/siteadmin'?html:optimise(html));
+ await writeFile(join(out,path),route==='/siteadmin'?html:carouselSizes(localise(optimise(html),{html:true})));
 }
 for(const file of ['app1.js','app2.js','app3.js','app4.js','styles.css','client-review-nov23.css','portrait-polish.css','portrait-polish.js','navigation-review.js','favicon.svg','logo-header.jpg','logo-main.jpg','sitemap.xml']){
  let contents=await readFile(file);
- if(file==='app4.js')contents=Buffer.from(contents.toString().replace("if(/\\.onrender\\.com$/i.test(location.hostname)){","if(false){"));
+ if(/^app[123]\.js$/.test(file))contents=Buffer.from(carouselSizes(localise(optimise(contents.toString()))));
+ if(file==='app4.js')contents=Buffer.from(localise(contents.toString(),{metadata:true}).replace("if(/\\.onrender\\.com$/i.test(location.hostname)){","if(false){").replace('function render(path){','function render(path,preserve=false){').replace("  document.getElementById('app').innerHTML=routes[path]||header('Page not found','Please return to the homepage.');","  if(!preserve)document.getElementById('app').innerHTML=routes[path]||header('Page not found','Please return to the homepage.');").replace('\nrender(getReviewRoute());','\nconst initialRoute=getReviewRoute().replace(/\\/+$/,\'\')||\'/\';\nrender(initialRoute,document.body.dataset.prerendered===\'yes\'&&document.body.dataset.reviewPath===initialRoute);'));
+ if(file.endsWith('.css'))contents=Buffer.from(localise(contents.toString(),{css:true}));
  await writeFile(join(out,file),contents);
 }
 await cp('assets',join(out,'assets'),{recursive:true});
-for(const dir of ['images/clinicians','images/why-choose']){
+for(const dir of ['images/clinicians','images/why-choose','images/site']){
  await mkdir(join(out,dir),{recursive:true});
  for(const file of await readdir(dir)){
   if(!file.endsWith('.webp')||/backdrop|garden-clean|reference/.test(file))continue;
@@ -86,3 +94,14 @@ console.log('Image SEO QA: '+altCount+' HTML image instances have nonempty ALT; 
 
 // Google Search Console ownership verification for the live site.
 await cp('google838fa7d524116537.html',join(out,'google838fa7d524116537.html'));
+
+// Verify the production output is independent of the former Wix image CDN.
+for(const route of [...routes,...aliases]){
+ const h=await readFile(join(out,route.slice(1),'index.html'),'utf8');
+ if(/wixstatic\.com|wixsite\.com|wix\.com/i.test(h))throw Error('Former host reference in '+route);
+ for(const m of h.matchAll(/\bsrcset="([^"]+)"/gi))for(const item of m[1].split(',')){
+  const p=item.trim().split(/\s+/)[0].split('?')[0];if(p.startsWith('/images/'))await readFile(join(out,p.slice(1)));
+ }
+}
+if(externalCount)throw Error('External content image reference remains');
+console.log('Media QA: all published content images are local; responsive variants exist; initial prerendered page retained.');
