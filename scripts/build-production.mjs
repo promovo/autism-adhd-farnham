@@ -1,5 +1,6 @@
 import {readFile,writeFile,mkdir,cp,rm,readdir} from 'node:fs/promises';
 import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
 import {optimise} from './image-alt.mjs';
 import {localise,carouselSizes} from './localise-media.mjs';
 const out='dist';
@@ -58,6 +59,7 @@ for(const route of routes){
  if((h.match(/rel="canonical"/gi)||[]).length!==1)issues.push(route+': canonical count');
  for(const m of h.matchAll(/href="(\/[^"#?]*)/g)){
    const target=m[1].replace(/\/$/,'')||'/';
+   if(target.startsWith('/images/')){await readFile(join(out,target.slice(1)));continue;}
    if(!knownRoutes.has(target)&&!['/favicon.svg','/styles.css','/portrait-polish.css','/client-review-nov23.css'].includes(target))issues.push(route+': unknown internal link '+target);
  }
 }
@@ -105,3 +107,10 @@ for(const route of [...routes,...aliases]){
 }
 if(externalCount)throw Error('External content image reference remains');
 console.log('Media QA: all published content images are local; responsive variants exist; initial prerendered page retained.');
+
+// Only these private routes invoke Pages Functions; public assets stay static.
+execFileSync(process.execPath,['scripts/build-admin-cloudflare.mjs','--main-site'],{stdio:'inherit'});
+await writeFile(join(out,'_routes.json'),JSON.stringify({version:1,include:['/siteadmin','/siteadmin/*'],exclude:[]}));
+await writeFile(join(out,'.assetsignore'),'/_routes.json\n');
+await cp('240edd128af343f4a312141fd5579280.txt',join(out,'240edd128af343f4a312141fd5579280.txt'));
+await writeFile(join(out,'site-release.txt'),(process.env.CF_PAGES_COMMIT_SHA||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim())+'\n');

@@ -1,0 +1,39 @@
+name: Notify IndexNow after live website publication
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app[1-4].js'
+      - '**/index.html'
+      - 'index.html'
+      - 'sitemap.xml'
+      - 'images/**'
+      - 'assets/**'
+      - 'styles.css'
+      - 'client-review-nov23.css'
+      - 'scripts/build-production.mjs'
+      - 'scripts/localise-media.mjs'
+      - 'scripts/image-alt.mjs'
+      - 'scripts/submit-indexnow.mjs'
+      - '.github/workflows/indexnow.yml'
+permissions:
+  contents: read
+concurrency:
+  group: farnham-indexnow
+  cancel-in-progress: true
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm exact live deployment and submit public URLs
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: node scripts/submit-indexnow.mjs

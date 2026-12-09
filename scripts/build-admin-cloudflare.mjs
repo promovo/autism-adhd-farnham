@@ -14,10 +14,11 @@ const auditStart=reporting.indexOf('const read='),auditEnd=reporting.indexOf('co
 assert(auditStart>=0&&auditEnd>auditStart);
 const reportCode=reporting.slice(0,auditStart).replace(/^import .+;\r?\n/gm,'')+'export function audit(){return '+JSON.stringify(a)+';}\n'+reporting.slice(auditEnd);
 assert(worker.includes('/* PORTAL_VIEWS */'));
-const moduleCode=reportCode+'\n'+worker.replace('/* PORTAL_VIEWS */',()=>views);
+const mainSite=process.argv.includes('--main-site');
+const moduleCode=reportCode+'\n'+(mainSite?worker.replace("['farnham-siteadmin.pages.dev','admin.autismassessmentsfarnham.co.uk']","['www.autismassessmentsfarnham.co.uk']"):worker).replace('/* PORTAL_VIEWS */',()=>views);
 globalThis.crypto??=webcrypto;
 const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(moduleCode).toString('base64'));
-const origin='https://farnham-siteadmin.pages.dev';
+const origin=mainSite?'https://www.autismassessmentsfarnham.co.uk':'https://farnham-siteadmin.pages.dev';
 const env={ADMIN_PASSWORD:'test-only-placeholder-not-real',SESSION_SECRET:'test-only-session-key-not-for-deployment-123456'};
 const get=(path,config=env,headers={})=>app.fetch(new Request(origin+path,{headers}),config);
 const post=(path,fields,headers={})=>app.fetch(new Request(origin+path,{method:'POST',headers:{origin,...headers},body:new URLSearchParams(fields)}),env);
@@ -34,6 +35,7 @@ const csv=await get('/siteadmin/seo-audit.csv',env,{cookie});assert.equal(csv.st
 const draft=await post('/siteadmin/request',{type:'SEO',details:'Synthetic build test'},{cookie});assert.equal(draft.status,200);assert((await draft.text()).includes('Nothing has been sent or stored.'));
 const logout=await post('/siteadmin/logout',{}, {cookie});assert.equal(logout.status,303);assert(logout.headers.get('set-cookie').includes('Max-Age=0'));
 assert.equal((await get('/siteadmin',env,{cookie:'__Host-portal_session=invalid'})).status,200);
+if(mainSite){await writeFile('portal/generated-main-admin.mjs',moduleCode);console.log('Main-domain admin authentication tests passed; generated server module is not published as a static asset.');process.exit(0)}
 await rm('dist-admin',{recursive:true,force:true});await mkdir('dist-admin',{recursive:true});
 await writeFile('dist-admin/_worker.js',moduleCode);
 await writeFile('dist-admin/index.html','<!doctype html><html lang="en"><head><meta name="robots" content="noindex,nofollow"><title>Private portal</title></head><body>Private portal</body></html>');
