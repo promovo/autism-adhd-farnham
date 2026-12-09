@@ -59,14 +59,15 @@ function wsRequestForm(params){
 }
 function wsRequestTable(rows){return rows.length?'<div class="report-scroll"><table class="table"><thead><tr><th>Reference</th><th>Request</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><a class="ws-link" href="'+wsView('requests','&id='+encodeURIComponent(r.id))+'">'+esc(r.id)+'</a></td><td><strong>'+esc(r.subject)+'</strong><br><small>'+esc(wsPageLabel(r.page))+' · '+esc(r.category)+'</small></td><td>'+esc(r.priority)+'</td><td>'+wsStatus(r.status)+'</td><td>'+esc(wsTime(r.updated_at))+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No website requests yet. Your first submitted request will appear here.</p>'}
 const wsPostForm=(path,id,label,alt=false)=>'<form class="ws-inline" method="post" action="'+base+'/'+path+'"><input type="hidden" name="id" value="'+esc(id)+'"><button'+(alt?' class="btn alt"':'')+' type="submit">'+esc(label)+'</button></form>';
-async function wsRequestDetail(db,id){
+async function wsRequestDetail(db,id,role){
  const r=await wsOne(db,'SELECT * FROM requests WHERE id=?',[id]);if(!r)return '<div class="notice">Request not found.</div>';
  const events=await wsRows(db,'SELECT * FROM request_events WHERE request_id=? ORDER BY id DESC LIMIT 100',[id]);
  const img=await wsOne(db,'SELECT filename,mime,length(bytes) AS size FROM request_images WHERE request_id=?',[id]);
- return '<div class="card"><p class="muted">'+esc(r.id)+' · Created '+esc(wsTime(r.created_at))+'</p><h2>'+esc(r.subject)+'</h2>'+wsStatus(r.status)+'<p class="muted" style="margin-top:10px">'+esc(wsPageLabel(r.page))+' · '+esc(r.category)+' · '+esc(r.priority)+'</p><p class="ws-detail">'+esc(r.details)+'</p>'+(r.image_ref?'<p>Existing image: '+esc(wsImageLabel(r.image_ref))+'</p>':'')+(img?'<p class="ws-file">Private attachment: '+esc(img.filename)+' ('+wsFmt(Math.ceil(img.size/1024))+' KB) '+wsLink(base+'/image/'+encodeURIComponent(id),'Download')+'</p>':'')+'<div class="line"></div><h3>Notify Promovo</h3><p class="muted">Your request is already stored. Prepare an email containing its reference and project link. Email is not sent automatically.</p>'+wsPostForm('email',id,'Prepare notification email')+wsPostForm('email-record',id,'Record email sent by me',true)+'<p class="muted">A self-reported send is not mailbox or delivery confirmation.</p><div class="line"></div><form method="post" action="'+base+'/comment"><input type="hidden" name="id" value="'+esc(id)+'"><label for="comment">Add a clarification</label><textarea id="comment" name="comment" required maxlength="1500" placeholder="Website-related notes only, no patient information"></textarea><button type="submit">Save note</button></form></div><div class="card report-block"><h2>Request history</h2>'+wsHistory(events)+'</div>';
+ const mails=await wsRows(db,'SELECT * FROM mail_records WHERE request_id=? ORDER BY occurred_at DESC LIMIT 100',[id]);
+ return '<div class="card"><p class="muted">'+esc(r.id)+' · Created '+esc(wsTime(r.created_at))+'</p><h2>'+esc(r.subject)+'</h2>'+wsStatus(r.status)+'<p class="muted" style="margin-top:10px">'+esc(wsPageLabel(r.page))+' · '+esc(r.category)+' · '+esc(r.priority)+'</p><p class="ws-detail">'+esc(r.details)+'</p>'+(r.image_ref?'<p>Existing image: '+esc(wsImageLabel(r.image_ref))+'</p>':'')+(img?'<p class="ws-file">Private attachment: '+esc(img.filename)+' ('+wsFmt(Math.ceil(img.size/1024))+' KB) '+wsLink(base+'/image/'+encodeURIComponent(id),'Download')+'</p>':'')+wsReviewPanel(r,role)+'<div class="line"></div><h3>Notify Promovo</h3><p class="muted">Your request is already stored. Prepare an email containing its reference and project link. Email is not sent automatically.</p>'+wsPostForm('email',id,'Prepare notification email')+wsPostForm('email-record',id,'Record email sent by me',true)+'<p class="muted">A self-reported send is not mailbox or delivery confirmation.</p><div class="line"></div><form method="post" action="'+base+'/comment"><input type="hidden" name="id" value="'+esc(id)+'"><label for="comment">Add a clarification</label><textarea id="comment" name="comment" required maxlength="1500" placeholder="Website-related notes only, no patient information"></textarea><button type="submit">Save note</button></form></div><div class="card report-block"><h2>Request history</h2>'+wsHistory(events)+'</div><div class="card report-block"><h2>Recorded mailbox communications</h2>'+wsMailTable(mails)+'</div>';
 }
 function wsReportSection(report,ids){const s=reporting(report);const pieces=[...s.matchAll(/<section class="section" id="([^"]+)">[\s\S]*?<\/section>/g)];return pieces.filter(m=>ids.includes(m[1])).map(m=>m[0]).join('')}
-async function wsDashboard(req,env,report,projectUrl,page,extra=''){
+async function wsDashboard(req,env,report,projectUrl,page,role='client',extra=''){
  const db=env.WORKSPACE_DB,u=new URL(req.url),p=u.searchParams;
  const view=wsNav.some(x=>x[0]===p.get('view'))?p.get('view'):'overview';
  const title=wsNav.find(x=>x[0]===view)[1];
@@ -83,11 +84,12 @@ async function wsDashboard(req,env,report,projectUrl,page,extra=''){
   content='<div class="card"><h2>Manage your website</h2><p>View the live site or choose a page and image to request a replacement. Changes are reviewed by Promovo before publication.</p><div class="links">'+wsExternal(web,'Visit live site')+wsLink(wsView('requests','&new=1'),'Request a new page')+'</div></div><div class="card report-block"><h2>Website pages</h2><div class="report-scroll"><table class="table"><thead><tr><th>Page</th><th>Actions</th></tr></thead><tbody>'+wsPages.filter(x=>x[0].startsWith('/')).map(([url,label])=>'<tr><td>'+esc(label)+'</td><td>'+wsExternal(new URL(url,web).href,'View')+' '+wsLink(wsView('requests','&new=1&page='+encodeURIComponent(url)),'Request edit')+'</td></tr>').join('')+'</tbody></table></div></div><h2 class="report-block">Website image library</h2><p class="muted">Select an existing website image to request a replacement. The library uses approved public assets only.</p><div class="ws-media-grid">'+wsImages.map(x=>'<div class="card ws-image"><img src="'+esc(x.src)+'" alt="'+esc(x.label)+'" loading="lazy" decoding="async"><strong>'+esc(x.label)+'</strong>'+wsLink(wsView('requests','&new=1&image='+encodeURIComponent(x.id)),'Request replacement')+'</div>').join('')+'</div>';
  }else if(view==='requests'){
   const selected=p.get('id');
-  if(selected)content=wsLink(wsView('requests'),'All requests')+await wsRequestDetail(db,selected);
-  else{const rows=await wsRows(db,'SELECT id,subject,category,page,priority,status,updated_at FROM requests ORDER BY updated_at DESC LIMIT 200');content=(p.get('new')==='1'||p.has('image')||p.has('page')?wsRequestForm(p):'<div class="hero"><h2>Website requests</h2><p>Submit a change and follow its progress. Every submission receives a permanent reference.</p>'+wsLink(wsView('requests','&new=1'),'New request',false)+'</div>')+'<div class="card report-block"><h2>Request log</h2>'+wsRequestTable(rows)+'</div>'}
+  if(selected)content=wsLink(wsView('requests'),'All requests')+await wsRequestDetail(db,selected,role);
+  else{const status=p.get('status')||'';const filter=['Received','In progress','Awaiting approval','Completed','Cancelled'].includes(status)?status:'';const rows=await wsRows(db,'SELECT id,subject,category,page,priority,status,updated_at FROM requests'+(filter?' WHERE status=?':'')+' ORDER BY updated_at DESC LIMIT 200',filter?[filter]:[]);content=(p.get('new')==='1'||p.has('image')||p.has('page')?wsRequestForm(p):'<div class="hero"><h2>Website requests</h2><p>Submit a change and follow its progress. Every submission receives a permanent reference.</p>'+wsLink(wsView('requests','&new=1'),'New request',false)+'</div>')+'<div class="card report-block"><h2>Request log</h2><form method="get" action="'+base+'" class="ws-date"><input type="hidden" name="view" value="requests"><div><label for="status">Filter status</label>'+wsSelect('status',[['','All requests'],...['Received','In progress','Awaiting approval','Completed','Cancelled'].map(x=>[x,x])],filter)+'</div><button>Filter</button></form>'+wsRequestTable(rows)+'</div>'}
  }else if(view==='communications'){
   const events=await wsRows(db,'SELECT request_id,created_at,kind,actor,summary FROM request_events ORDER BY id DESC LIMIT 200');
-  content='<div class="card"><h2>Project communications</h2><p>Request submissions, clarifications and notification activity are recorded here. Email drafts, self-reported sends and confirmed mail events are distinct. Inbox synchronisation is not connected.</p>'+wsHistory(events)+'</div>';
+  const mails=await wsRows(db,'SELECT * FROM mail_records ORDER BY occurred_at DESC LIMIT 200');
+  content='<div class="card"><h2>Project communications</h2><p>Request submissions, clarifications and notification activity are recorded here. Email drafts, self-reported sends and confirmed mail events are distinct. Inbox synchronisation is not connected.</p>'+wsHistory(events)+'</div><div class="card report-block"><h2>Mailbox history</h2>'+wsMailTable(mails)+'</div>';
  }else if(view==='analytics'){
   const daily=wsDaily(traffic,p);
   content=wsDateForm(view,p)+'<div class="report-columns report-block">'+wsBars('Sessions over time',daily.map(x=>({label:x.date,value:x.sessions})),wsNote(traffic))+wsBars('Visitors over time',daily.map(x=>({label:x.date,value:x.visitors})),wsNote(traffic))+wsBars('Traffic channels',wsSeries(traffic,'sources','sessions','channel'),wsNote(traffic))+wsBars('Device breakdown',wsSeries(traffic,'devices','sessions','device'),wsNote(traffic))+'</div><div class="report-block">'+wsReportSection(report,['traffic','enquiries'])+'</div>';
@@ -104,7 +106,7 @@ async function wsDashboard(req,env,report,projectUrl,page,extra=''){
  }else{
   content='<div class="notice">Connection status reflects imported, verified snapshots, not authenticated live API access. No client health or appointment data is collected.</div>'+wsGrid(wsSource('Google Search Console',gsc,'https://search.google.com/search-console/','Organic clicks, impressions, ranking and indexing.'),wsSource('Google Analytics 4',traffic,'https://analytics.google.com/','Visitor behaviour and traffic sources.'),wsSource('Google Ads',ads,'https://ads.google.com/','Campaign performance from the clinic’s own account.'),wsSource('Bing Webmaster Tools',bing,'https://www.bing.com/webmasters/','Search performance and indexing.'),wsSource('Google Business Profile',local,'https://business.google.com/','Local search visibility.'),wsSource('PageSpeed Insights',health,'https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fwww.autismassessmentsfarnham.co.uk%2F','Measured page performance.'),'<div class="card"><h3>Request database</h3><span class="ws-status">Connected</span><p>Private project requests and communication history are stored in Cloudflare D1.</p></div>','<div class="card"><h3>Mail delivery</h3><span class="ws-status">Not connected</span><p>Requests and email draft events are recorded. Sending and delivery verification require a mail integration.</p></div>');
  }
- return wsLayout(page,view,title,extra+content);
+ return wsLayout(page,view,title,'<p class="muted">Signed in as '+(role==='agency'?'Promovo management':'Client')+'</p>'+extra+content);
 }
 // Server-side bounded upload: no SVG, HTML, PDF, or arbitrary content. Never serve inline.
 async function wsForm(req){
@@ -133,9 +135,9 @@ async function wsLoginAllowed(req,db,secret){
  const result=await db.batch([db.prepare('DELETE FROM login_limits WHERE expires<=?').bind(now),db.prepare('INSERT INTO login_limits(bucket,attempts,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts').bind(bucket,(window+1)*600000)]);
  return Number(result[1].results?.[0]?.attempts||99)<=8;
 }
-async function wsHandle(req,env,report,projectUrl,page){
+async function wsHandle(req,env,report,projectUrl,page,role='client'){
  const db=env.WORKSPACE_DB,url=new URL(req.url),path=url.pathname.replace(/\/+$/,'');
- if(req.method==='GET'&&path===base)return response(200,await wsDashboard(req,env,report,projectUrl,page));
+ if(req.method==='GET'&&path===base)return response(200,await wsDashboard(req,env,report,projectUrl,page,role));
  if(req.method==='GET'&&path.startsWith(base+'/image/')){
   const id=path.slice((base+'/image/').length);
   if(!/^FAR-[A-F0-9]{16}$/.test(id))return response(404,'Attachment not found');
@@ -144,7 +146,7 @@ async function wsHandle(req,env,report,projectUrl,page){
   const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[a.mime];if(!ext)return response(404,'Attachment unavailable');
   return new Response(new Uint8Array(a.bytes),{headers:{...headers,'Content-Type':a.mime,'Content-Disposition':'attachment; filename="'+id+'.'+ext+'"'}});
  }
- if(req.method!=='POST'||![base+'/request',base+'/comment',base+'/email',base+'/email-record'].includes(path))return null;
+ if(req.method!=='POST'||![base+'/request',base+'/comment',base+'/email',base+'/email-record',base+'/status',base+'/decision',base+'/mail-log'].includes(path))return null;
  if(req.headers.get('origin')!==url.origin)return response(403,'Invalid request origin');
  let f;try{f=await wsForm(req)}catch{return response(400,wsLayout(page,'requests','Request not saved','<div class="notice">The request or attachment is too large or invalid. Please return to the form and use a JPG, PNG or WebP under 1 MB.</div>'+wsLink(wsView('requests','&new=1'),'Back to request form')))}
  const now=new Date().toISOString();
@@ -159,27 +161,83 @@ async function wsHandle(req,env,report,projectUrl,page){
    if(!mime||file.type!==mime)return response(400,wsLayout(page,'requests','Unsupported image','<div class="notice">Use a valid JPG, PNG or WebP image.</div>'+wsLink(wsView('requests','&new=1'),'Return')));
    upload={bytes,mime,filename:id+'.'+{'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[mime]};
   }
-  const statements=[db.prepare('INSERT INTO requests(id,created_at,category,page,subject,details,priority,status,image_ref,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(id,now,type,pg,subject,details,priority,'Received',image,now),wsEvent(db,id,'Request received','Client',subject,now)];
-  if(upload){statements.push(db.prepare('INSERT INTO request_images(request_id,filename,mime,bytes,created_at) VALUES(?,?,?,?,?)').bind(id,upload.filename,upload.mime,upload.bytes,now),wsEvent(db,id,'Image attached','Client','Private website image or screenshot attached.',now))}
+  const statements=[db.prepare('INSERT INTO requests(id,created_at,category,page,subject,details,priority,status,image_ref,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(id,now,type,pg,subject,details,priority,'Received',image,now),wsEvent(db,id,'Request received',role==='agency'?'Promovo':'Client',subject,now)];
+  if(upload){statements.push(db.prepare('INSERT INTO request_images(request_id,filename,mime,bytes,created_at) VALUES(?,?,?,?,?)').bind(id,upload.filename,upload.mime,upload.bytes,now),wsEvent(db,id,'Image attached',role==='agency'?'Promovo':'Client','Private website image or screenshot attached.',now))}
   await db.batch(statements);
   return redirect(wsView('requests','&id='+encodeURIComponent(id)));
  }
  const id=wsText(f,'id',30);
  if(!/^FAR-[A-F0-9]{16}$/.test(id))return response(404,'Request not found');
  const r=await wsOne(db,'SELECT * FROM requests WHERE id=?',[id]);if(!r)return response(404,'Request not found');
+ const lifecycle=await wsLifecycle(db,f,r,role,path,now);if(lifecycle)return lifecycle;
  if(path===base+'/comment'){
   const comment=wsText(f,'comment',1500);if(!comment)return response(400,'Please enter a note');
-  await db.batch([wsEvent(db,id,'Clarification added','Client',comment,now),db.prepare('UPDATE requests SET updated_at=? WHERE id=?').bind(now,id)]);
+  await db.batch([wsEvent(db,id,'Clarification added',role==='agency'?'Promovo':'Client',comment,now),db.prepare('UPDATE requests SET updated_at=? WHERE id=?').bind(now,id)]);
   return redirect(wsView('requests','&id='+encodeURIComponent(id)));
  }
  if(path===base+'/email-record'){
-  await wsEvent(db,id,'Email sent — self-reported','Client','Client recorded that they sent the notification. Mailbox and delivery not verified.',now).run();
+  await wsEvent(db,id,'Email sent — self-reported',role==='agency'?'Promovo':'Client','Client recorded that they sent the notification. Mailbox and delivery not verified.',now).run();
   return redirect(wsView('requests','&id='+encodeURIComponent(id)));
  }
  // Log the generated draft, not delivery. The client chooses whether to send.
  const subject='Website change request '+id+' — '+r.subject;
  const message='Hello Promovo,\n\nA website change request has been saved in the Farnham workspace.\nReference: '+id+'\nPage: '+wsPageLabel(r.page)+'\nPriority: '+r.priority+'\n\nPlease review the request here:\n'+web+'siteadmin?view=requests&id='+id+'\n\nThank you.';
  const mailto='mailto:'+email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message);
- await wsEvent(db,id,'Notification draft prepared','Client','Email draft to '+email+' · '+subject+' · not sent.',now).run();
+ await wsEvent(db,id,'Notification draft prepared',role==='agency'?'Promovo':'Client','Email draft to '+email+' · '+subject+' · not sent.',now).run();
  return response(200,wsLayout(page,'requests','Email draft ready','<div class="card"><h2>Request '+esc(id)+' is saved</h2><p>Open your email application to send the notification. No email has been sent by this dashboard.</p><a class="btn" href="'+esc(mailto)+'">Open email draft</a> '+wsLink(wsView('requests','&id='+encodeURIComponent(id)),'Return to request')+'</div>'));
+}
+
+const wsApprovalLink=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&['www.autismassessmentsfarnham.co.uk','autismassessmentsfarnham.co.uk','autism-adhd-farnham-review-v2.onrender.com','autism-adhd-farnham.pages.dev','autism-adhd-farnham-backup.spring-glitter-a4eb.workers.dev'].includes(u.hostname)&&!u.pathname.startsWith('/siteadmin')?u.href:''}catch{return ''}};
+function wsReviewPanel(r,role){
+ const id='<input type="hidden" name="id" value="'+esc(r.id)+'"><input type="hidden" name="version" value="'+esc(r.review_version||0)+'"><input type="hidden" name="updated" value="'+esc(r.updated_at)+'">';
+ const note=r.review_note?'<p class="ws-detail">'+esc(r.review_note)+'</p>':'';
+ const url=wsApprovalLink(r.review_url||'');
+ let h='<div class="line"></div><h3>Review &amp; approval</h3>'+note+(url?wsExternal(url,'View revision'):'')+(r.approved_at?'<p class="ws-note">Approved by client '+esc(wsTime(r.approved_at))+'. Publication and final checks are separate.</p>':'');
+ if(role==='agency'){
+  let actions=[];
+  if(r.status==='Received'||r.status==='Awaiting approval')actions.push(['In progress','Start / resume work']);
+  if(['Received','In progress','Awaiting approval'].includes(r.status))actions.push(['Awaiting approval','Send revision for approval'],['Cancelled','Cancel request']);
+  if(r.status==='Awaiting approval'&&r.approved_at)actions.push(['Completed','Mark published and completed']);
+  if(actions.length)h+='<form method="post" action="'+base+'/status">'+id+'<label for="next_status">Next step</label>'+wsSelect('next_status',actions)+'<label for="review_url">Review / live URL (required for approval and completion)</label><input id="review_url" name="review_url" type="url" maxlength="500" value="'+esc(url)+'"><label for="review_note">Update or completion note</label><textarea id="review_note" name="review_note" required maxlength="1500" placeholder="Explain what has changed or what the client should review"></textarea><button>Save status update</button></form>';
+  h+='<div class="line"></div><h3>Record a project email</h3><p class="muted">Log an existing email from the mailbox, not a draft. This records your attestation, not automatic delivery confirmation. No email is sent here.</p><form method="post" action="'+base+'/mail-log">'+id+'<div class="formgrid"><div><label for="direction">Direction</label>'+wsSelect('direction',[['Outgoing','Sent by Promovo'],['Incoming','Received by Promovo']])+'</div><div><label for="occurred_at">Date (UTC)</label><input type="datetime-local" name="occurred_at" id="occurred_at" required></div></div><label for="address">Other party email</label><input type="email" id="address" name="address" maxlength="254" required><label for="mail_subject">Email subject</label><input id="mail_subject" name="mail_subject" maxlength="180" required><label for="evidence">Mailbox message reference</label><input id="evidence" name="evidence" maxlength="200" required placeholder="Message ID or Sent-folder reference"><label><input type="checkbox" name="attest" value="yes" required style="width:auto"> I checked the relevant mailbox entry; no patient information is included.</label><button>Save email record</button></form>';
+ }else if(r.status==='Awaiting approval'&&!r.approved_at){
+  h+='<form method="post" action="'+base+'/decision">'+id+'<label for="decision_note">Review feedback (required when requesting amendments)</label><textarea id="decision_note" name="decision_note" maxlength="1500"></textarea><div class="links"><button name="decision" value="approve">Approve this revision</button><button class="btn alt" name="decision" value="revise">Request further changes</button></div><p class="muted">Approval records your decision only. It does not publish or change the website.</p></form>';
+ }
+ return h;
+}
+const wsMailTable=records=>records.length?'<div class="report-scroll"><table class="table"><thead><tr><th>Date</th><th>Direction</th><th>Other party</th><th>Subject / request</th><th>Evidence</th></tr></thead><tbody>'+records.map(r=>'<tr><td>'+esc(wsTime(r.occurred_at))+'</td><td>'+esc(r.direction)+'</td><td>'+esc(r.address)+'</td><td>'+esc(r.subject)+'<br><a href="'+wsView('requests','&id='+encodeURIComponent(r.request_id))+'">'+esc(r.request_id)+'</a></td><td>'+esc(r.evidence_ref)+'<br><small>Mailbox entry recorded manually by Promovo; delivery not verified.</small></td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No mailbox records yet.</p>';
+async function wsLifecycle(db,f,r,role,path,now){
+ const id=r.id;
+ if(path===base+'/mail-log'){
+  if(role!=='agency')return response(403,'Promovo access required');
+  const direction=wsText(f,'direction',20),address=wsText(f,'address',254),subject=wsText(f,'mail_subject',180),evidence=wsText(f,'evidence',200),dt=wsText(f,'occurred_at',40);
+  const stamp=Date.parse(dt+'Z');
+  if(!['Outgoing','Incoming'].includes(direction)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)||!subject||!evidence||!Number.isFinite(stamp)||stamp>Date.now()+60000||wsText(f,'attest',4)!=='yes')return response(400,'Invalid mailbox record. Return to the request and check the fields.');
+  await db.batch([db.prepare('INSERT INTO mail_records(request_id,occurred_at,recorded_at,direction,address,subject,evidence_ref) VALUES(?,?,?,?,?,?,?)').bind(id,new Date(stamp).toISOString(),now,direction,address,subject,evidence),wsEvent(db,id,'Mailbox record added','Promovo',direction+' email: '+subject+' · '+address+' · manually recorded; delivery not verified.',now)]);
+  return redirect(wsView('requests','&id='+encodeURIComponent(id)));
+ }
+ if(path!==base+'/status'&&path!==base+'/decision')return null;
+ if(wsText(f,'updated',40)!==r.updated_at||wsText(f,'version',12)!==String(r.review_version||0))return response(409,'This request has changed. Reopen it before submitting.');
+ let status=r.status,url=r.review_url||'',note=r.review_note||'',version=r.review_version||0,approved=r.approved_at||'',kind,summary;
+ if(path===base+'/status'){
+  if(role!=='agency')return response(403,'Promovo access required');
+  const next=wsText(f,'next_status',30),newNote=wsText(f,'review_note',1500),newUrl=wsApprovalLink(wsText(f,'review_url',500));
+  const allowed=(next==='In progress'&&['Received','Awaiting approval'].includes(r.status))||(next==='Awaiting approval'&&['Received','In progress','Awaiting approval'].includes(r.status))||(next==='Cancelled'&&['Received','In progress','Awaiting approval'].includes(r.status))||(next==='Completed'&&r.status==='Awaiting approval'&&!!approved);
+  if(!allowed||!newNote||(['Awaiting approval','Completed'].includes(next)&&!newUrl))return response(400,'Invalid status transition or missing review link / note.');
+  status=next;note=newNote;url=newUrl||url;
+  if(next!=='Completed'){approved='';version+=1;}
+  kind='Status updated';summary=r.status+' → '+status+' · '+newNote+(url?' · '+url:'');
+ }else{
+  if(role!=='client')return response(403,'Client approval required');
+  const d=wsText(f,'decision',12),feedback=wsText(f,'decision_note',1500);
+  if(r.status!=='Awaiting approval'||approved||!['approve','revise'].includes(d)||(d==='revise'&&!feedback))return response(400,'No current revision awaiting this decision.');
+  if(d==='approve'){approved=now;kind='Revision approved';summary='Client approved revision '+version+(feedback?' · '+feedback:'');}
+  else{status='In progress';approved='';version+=1;kind='Further changes requested';summary=feedback;}
+ }
+ const result=await db.batch([
+  db.prepare('UPDATE requests SET status=?,review_url=?,review_note=?,review_version=?,approved_at=?,updated_at=? WHERE id=? AND updated_at=? AND review_version=?').bind(status,url,note,version,approved,now,id,r.updated_at,r.review_version||0),
+  db.prepare('INSERT INTO request_events(request_id,created_at,kind,actor,summary) SELECT ?,?,?,?,? WHERE changes()=1').bind(id,now,kind,role==='agency'?'Promovo':'Client',summary)
+ ]);
+ if(result[0].meta?.changes!==1)return response(409,'The request changed. Reopen it before submitting.');
+ return redirect(wsView('requests','&id='+encodeURIComponent(id)));
 }

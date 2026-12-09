@@ -41,6 +41,26 @@ if(mainSite){
  const library=await get('/siteadmin?view=website',bound,{cookie});assert.equal(library.status,200);assert((await library.text()).includes('Request replacement'));
  const reqForm=await get('/siteadmin?view=requests&new=1',bound,{cookie});assert.equal(reqForm.status,200);assert((await reqForm.text()).includes('Submit &amp; save request'));
  const blocked=await get('/siteadmin/image/FAR-AAAAAAAAAAAAAAAA',bound);assert.equal(blocked.status,303);
+ const testAgency='synthetic-management-password-not-for-deployment';
+ const agencyConfig={...bound,PROMOVO_ADMIN_PASSWORD:testAgency};
+ const syntheticPost=(path,fields,config,headers={})=>app.fetch(new Request(origin+path,{method:'POST',headers:{origin,...headers},body:new URLSearchParams(fields)}),config);
+ const adminEnv={...env,PROMOVO_ADMIN_PASSWORD:testAgency};
+ const signedAgency=await syntheticPost('/siteadmin/login',{password:testAgency},adminEnv);
+ assert.equal(signedAgency.status,303);
+ const agencyCookie=signedAgency.headers.get('set-cookie').split(';')[0];
+ const agencyHome=await get('/siteadmin',agencyConfig,{cookie:agencyCookie});assert.equal(agencyHome.status,200);assert((await agencyHome.text()).includes('Signed in as Promovo management'));
+ const clientHome=await get('/siteadmin',agencyConfig,{cookie});assert((await clientHome.text()).includes('Signed in as Client'));
+ const mockRow={id:'FAR-AAAAAAAAAAAAAAAA',created_at:'2026-01-01T00:00:00.000Z',updated_at:'2026-01-01T00:00:00.000Z',status:'Awaiting approval',review_version:1,review_url:'https://www.autismassessmentsfarnham.co.uk/',review_note:'Synthetic test',approved_at:'',subject:'Synthetic test',page:'/',details:'Synthetic',category:'SEO',priority:'Normal'};
+ const roleMock={prepare(sql){return {bind(){return this},async all(){return {results:[]}},async first(){return sql.startsWith('SELECT * FROM requests')?mockRow:null}}},async batch(){return [{meta:{changes:1}},{meta:{changes:1}}]}};
+ const roleEnv={...agencyConfig,WORKSPACE_DB:roleMock};
+ const payload={id:mockRow.id,version:'1',updated:mockRow.updated_at,next_status:'Completed',review_note:'Test',review_url:mockRow.review_url};
+ assert.equal((await syntheticPost('/siteadmin/status',payload,roleEnv,{cookie})).status,403);
+ assert.equal((await syntheticPost('/siteadmin/status',payload,roleEnv,{cookie:agencyCookie})).status,400);
+ assert.equal((await syntheticPost('/siteadmin/decision',{...payload,decision:'approve'},roleEnv,{cookie:agencyCookie})).status,403);
+ assert.equal((await syntheticPost('/siteadmin/decision',{...payload,decision:'approve'},roleEnv,{cookie})).status,303);
+ assert.equal((await syntheticPost('/siteadmin/mail-log',{...payload},roleEnv,{cookie})).status,403);
+ assert.equal((await syntheticPost('/siteadmin/decision',{...payload,updated:'stale',decision:'approve'},roleEnv,{cookie})).status,409);
+ console.log('Role separation and review tests: client/agency login, restricted status and mail actions, approval, stale-version rejection passed.');
  console.log('Workspace smoke tests: authenticated overview, charts, image library, request form and blocked unauthenticated attachments passed.');
 }
 const logout=await post('/siteadmin/logout',{}, {cookie});assert.equal(logout.status,303);assert(logout.headers.get('set-cookie').includes('Max-Age=0'));

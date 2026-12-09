@@ -36,6 +36,11 @@ export default {async fetch(req,env){
  const path=url.pathname.replace(/\/+$/,'')||'/';
  const password=env.ADMIN_PASSWORD||'',secret=env.SESSION_SECRET||'';
  const configured=password.length>=16&&secret.length>=32;
+ const agencyPassword=env.PROMOVO_ADMIN_PASSWORD||'';
+ const agencyReady=agencyPassword.length>=20&&agencyPassword!==password;
+ const agencySecret=secret+'\u0000promovo-management\u0000'+agencyPassword;
+ const role=agencyReady&&await authenticated(req,agencySecret)?'agency':await authenticated(req,secret)?'client':'';
+ const signIn=(err='')=>login(err).replace('</form>',(agencyReady?'<p class="muted">Use your client password or separate Promovo management password.</p>':'')+'</form>');
  let report={};try{const parsed=JSON.parse(env.PORTAL_REPORT_JSON||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))report=parsed}catch{}
  const projectUrl=typeof env.PROJECT_DOCUMENT_URL==='string'&&env.PROJECT_DOCUMENT_URL.startsWith('https://docs.google.com/')?env.PROJECT_DOCUMENT_URL:'';
  /* PORTAL_VIEWS */
@@ -43,21 +48,20 @@ export default {async fetch(req,env){
   if(req.method==='GET'&&path==='/robots.txt')return response(200,'User-agent: *\nDisallow: /\n',{'Content-Type':'text/plain; charset=utf-8'});
   if(!configured)return response(503,page('Portal locked','<main class="login"><div class="loginbox">'+brand+'<h1>Secure access not activated</h1><p>The website administrator needs to configure portal access. No private information is available.</p><p><a href="'+web+'">Return to website</a></p></div></main>'));
   if(req.method==='GET'&&path==='/')return redirect(base);
-  if(req.method==='GET'&&path===base+'/seo-audit.csv'){if(!await authenticated(req,secret))return redirect(base);return response(200,auditCSV(),{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="farnham-seo-audit.csv"'})}
+  if(req.method==='GET'&&path===base+'/seo-audit.csv'){if(!role)return redirect(base);return response(200,auditCSV(),{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="farnham-seo-audit.csv"'})}
   if(env.WORKSPACE_DB){
-   const isAuth=await authenticated(req,secret);
-   if(isAuth){const handled=await wsHandle(req,env,report,projectUrl,page);if(handled)return handled}
+   if(role){const handled=await wsHandle(req,env,report,projectUrl,page,role);if(handled)return handled}
    else if(path.startsWith(base+'/image/'))return redirect(base);
   }
-  if(req.method==='GET'&&path===base)return response(200,await authenticated(req,secret)?dashboard():login());
+  if(req.method==='GET'&&path===base)return response(200,role?dashboard():signIn());
   if(req.method==='POST'){
    if(req.headers.get('origin')!==url.origin)return response(403,login('Please reopen the portal directly in your browser and try again.'));
    if(path===base+'/login'){
     if(!(env.WORKSPACE_DB?await wsLoginAllowed(req,env.WORKSPACE_DB,secret):limit(req)))return response(429,login('Too many sign-in attempts. Please try again later.'));
-    const b=await body(req);if(!await equal(b.get('password')||'',password))return response(401,login('The password is incorrect.'));
-    return redirect(base,{'Set-Cookie':cookie(await token(secret))});
+    const b=await body(req);const submitted=b.get('password')||'';const agency=agencyReady&&await equal(submitted,agencyPassword);if(!agency&&!await equal(submitted,password))return response(401,signIn('The password is incorrect.'));
+    return redirect(base,{'Set-Cookie':cookie(await token(agency?agencySecret:secret))});
    }
-   if(!await authenticated(req,secret))return redirect(base);
+   if(!role)return redirect(base);
    if(path===base+'/logout')return redirect(base,{'Set-Cookie':cookie('')});
    if(path===base+'/request'){
     const b=await body(req);const details=(b.get('details')||'').slice(0,3000).trim();if(!details)return response(400,dashboard('<p class="err">Please describe the requested change.</p>'));
