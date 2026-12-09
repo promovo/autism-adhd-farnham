@@ -3016,3 +3016,44 @@ body #app .speech-contact-note svg{flex:0 0 20px;width:20px;height:20px;}
  body #app .speech-contact-card-top{gap:12px;}
  body #app .speech-contact-icon{flex-basis:52px;width:52px;height:52px;}
 }
+
+/* 9 Dec: mobile homepage trust highlights — deeper rows and consistent CTA widths. */
+@media(max-width:760px){
+ body[data-page="home"] #app .mock-hero .hero-copy .hero-trust.three-items{
+   grid-template-columns:minmax(0,1fr)!important;
+   gap:12px!important;
+   top:0!important;
+   margin-top:24px!important;
+ }
+ body[data-page="home"] #app .mock-hero .hero-copy .hero-trust.three-items > div:nth-child(n){
+   grid-column:1/-1!important;
+   min-height:72px!important;
+   height:auto!important;
+   padding:15px 12px!important;
+   box-sizing:border-box!important;
+   align-items:center!important;
+   align-self:stretch!important;
+ }
+ body[data-page="home"] #app .mock-hero .hero-copy .hero-trust.three-items > div:nth-child(n) svg.brand-icon{
+   align-self:center!important;
+   margin-top:0!important;
+ }
+ body[data-page="home"] #app .mock-hero .hero-copy .hero-trust.three-items > div:nth-child(n) :is(strong,small){
+   white-space:normal!important;
+   overflow-wrap:break-word!important;
+ }
+ body[data-page="home"] #app .why-section .why-cta > a.btn,
+ body[data-page="home"] .global-start-cta .cta-row > a.btn{
+   width:min(100%,280px)!important;
+   min-width:0!important;
+   max-width:100%!important;
+   box-sizing:border-box!important;
+   text-align:center!important;
+   white-space:normal!important;
+ }
+ body[data-page="home"] #app .why-section .why-cta,
+ body[data-page="home"] .global-start-cta .cta-row{
+   flex-direction:column!important;
+   align-items:center!important;
+ }
+}
