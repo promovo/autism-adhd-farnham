@@ -83,3 +83,6 @@ for(const route of routes){
 }
 await writeFile(join(out,'image-sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'+entries.join('\n')+'\n</urlset>\n');
 console.log('Image SEO QA: '+altCount+' HTML image instances have nonempty ALT; '+uniqueImages.size+' unique content images, '+imageCount+' page/image associations, '+entries.length+' image-bearing pages; '+externalCount+' external image references.');
+
+// Google Search Console ownership verification for the live site.
+await cp('google838fa7d524116537.html',join(out,'google838fa7d524116537.html'));
