@@ -79,6 +79,25 @@ async function wsLegacyWix(db,kind){
  const comparison=kind==='ads'?'<p>Previous comparable 30-day period: '+esc(gbp(a.priorSpend))+' spent, '+esc(num(a.priorLeads))+' tracked leads, '+esc(gbp(a.priorCpl))+' per lead. Tracked leads are not confirmed appointments.</p>':'<p>Historical website traffic is not GA4 data and does not measure traffic on the replacement Cloudflare website.</p>';
  return '<section class="report-block"><div class="card"><h2>Historical Wix '+(kind==='ads'?'advertising':'website analytics')+'</h2><p class="muted">'+esc(s.period)+' · '+esc(s.source)+' · Fixed reporting snapshot, not live.</p>'+comparison+'</div>'+wsGrid(...metrics)+'</section>';
 }
+
+// Confirmed form submissions: aggregate, clinic-attested counts only; no patient or response data.
+function wsLocalDate(now=new Date()){
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ const get=t=>parts.find(p=>p.type===t)?.value;
+ return get('year')+'-'+get('month')+'-'+get('day');
+}
+async function wsEnquiryTotals(db){
+ const today=wsLocalDate(),end=new Date(today+'T00:00:00Z');end.setUTCDate(end.getUTCDate()-1);
+ const start=new Date(end);start.setUTCDate(start.getUTCDate()-29);
+ const from=start.toISOString().slice(0,10),to=end.toISOString().slice(0,10);
+ let entries=[];
+ try{entries=await wsRows(db,"SELECT period_end,payload FROM marketing_snapshots WHERE source=? AND period_end BETWEEN ? AND ? ORDER BY period_end DESC",['Confirmed form totals',from,to])}catch{return '<div class="card report-block"><h2>Confirmed form submissions</h2><p>Reporting unavailable.</p></div>'}
+ const records=entries.map(row=>{try{const p=JSON.parse(row.payload);return {day:row.period_end,count:p.submissions,role:p.recordedBy}}catch{return null}}).filter(r=>r&&Number.isInteger(r.count)&&r.count>=0);
+ const sum=records.reduce((n,r)=>n+r.count,0);
+ const latest=records[0];
+ return '<section class="report-block"><div class="card"><h2>Confirmed form submissions</h2><p>Adult and child forms combined. Counts are recorded by the clinic or Promovo after checking the form owners’ totals. These are submissions, not necessarily unique enquiries or confirmed bookings.</p><p class="muted">'+esc(from)+' to '+esc(to)+' · '+records.length+' of 30 days recorded. Unreported days are unknown, not zero.</p></div>'+wsGrid(wsMetric('Recorded submissions',records.length?sum:'—',records.length===30?'Complete 30-day count':'Partial reporting coverage'),wsMetric('Days recorded',records.length+'/30'),wsMetric('Latest recorded day',latest?.day||'—'))+'<div class="card"><h3>Record or correct a daily total</h3><p>Enter only the combined number of genuine form submissions received that day. Do not enter names, email addresses, assessment types, patient details or clinical responses. An existing date will be replaced with the corrected total.</p><form method="post" action="'+base+'/enquiry-total"><div class="formgrid"><div><label for="enquiry-date">Date (UK)</label><input type="date" name="date" id="enquiry-date" max="'+esc(to)+'" value="'+esc(to)+'" required></div><div><label for="enquiry-count">Confirmed submissions</label><input type="number" name="count" id="enquiry-count" min="0" max="10000" step="1" required></div></div><label><input type="checkbox" name="attest" value="yes" required style="width:auto"> I checked the combined form totals and excluded tests, spam and known duplicates.</label><button>Save verified daily count</button></form></div>'+(records.length?'<div class="card report-scroll"><h3>Recorded daily totals</h3><table class="table"><thead><tr><th>Date</th><th>Submissions</th><th>Recorded by</th></tr></thead><tbody>'+records.map(r=>'<tr><td>'+esc(r.day)+'</td><td>'+esc(r.count)+'</td><td>'+esc(r.role)+'</td></tr>').join('')+'</tbody></table></div>':'')+'</section>';
+}
+
 async function wsDashboard(req,env,report,projectUrl,page,role='client',extra=''){
  const db=env.WORKSPACE_DB,u=new URL(req.url),p=u.searchParams;
  const view=wsNav.some(x=>x[0]===p.get('view'))?p.get('view'):'overview';
@@ -111,7 +130,7 @@ async function wsDashboard(req,env,report,projectUrl,page,role='client',extra=''
  }else if(view==='analytics'){
   const daily=wsDaily(traffic,p);
   content=wsDateForm(view,p)+'<div class="report-columns report-block">'+wsBars('Sessions over time',daily.map(x=>({label:x.date,value:x.sessions})),wsNote(traffic))+wsBars('Visitors over time',daily.map(x=>({label:x.date,value:x.visitors})),wsNote(traffic))+wsBars('Traffic channels',wsSeries(traffic,'sources','sessions','channel'),wsNote(traffic))+wsBars('Device breakdown',wsSeries(traffic,'devices','sessions','device'),wsNote(traffic))+'</div><div class="report-block">'+wsReportSection(report,['traffic','enquiries'])+'</div>';
-  content=ga4Status+content;
+  content=ga4Status+content+await wsEnquiryTotals(db);
   content+=await wsLegacyWix(db,'traffic');
  }else if(view==='seo'){
   const daily=wsDaily(gsc,p),bdaily=wsDaily(bing,p);
@@ -167,10 +186,19 @@ async function wsHandle(req,env,report,projectUrl,page,role='client'){
   const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[a.mime];if(!ext)return response(404,'Attachment unavailable');
   return new Response(new Uint8Array(a.bytes),{headers:{...headers,'Content-Type':a.mime,'Content-Disposition':'attachment; filename="'+id+'.'+ext+'"'}});
  }
- if(req.method!=='POST'||![base+'/request',base+'/comment',base+'/email',base+'/email-record',base+'/status',base+'/decision',base+'/mail-log'].includes(path))return null;
+ if(req.method!=='POST'||![base+'/request',base+'/comment',base+'/email',base+'/email-record',base+'/status',base+'/decision',base+'/mail-log',base+'/enquiry-total'].includes(path))return null;
  if(req.headers.get('origin')!==url.origin)return response(403,'Invalid request origin');
  let f;try{f=await wsForm(req)}catch{return response(400,wsLayout(page,'requests','Request not saved','<div class="notice">The request or attachment is too large or invalid. Please return to the form and use a JPG, PNG or WebP under 1 MB.</div>'+wsLink(wsView('requests','&new=1'),'Back to request form')))}
  const now=new Date().toISOString();
+ if(path===base+'/enquiry-total'){
+  if(!['client','agency'].includes(role))return response(403,'Private workspace access required');
+  const day=wsText(f,'date',10),raw=wsText(f,'count',6),value=Number(raw);
+  const stamp=new Date(day+'T00:00:00Z');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(stamp.getTime())||stamp.toISOString().slice(0,10)!==day||day>=wsLocalDate()||!(/^(0|[1-9]\d{0,4})$/).test(raw)||value>10000||wsText(f,'attest',4)!=='yes')return response(400,'Enter a valid completed date, confirmed count and attestation. No data was saved.');
+  const payload=JSON.stringify({submissions:value,recordedBy:role==='agency'?'Promovo':'Clinic',recordedAt:now,source:'Attested aggregate form count'});
+  await db.prepare("INSERT INTO marketing_snapshots(snapshot_id,period_end,source,payload) VALUES(?,?,?,?) ON CONFLICT(snapshot_id) DO UPDATE SET payload=excluded.payload").bind('enquiry-'+day,day,'Confirmed form totals',payload).run();
+  return redirect(wsView('analytics'));
+ }
  if(path===base+'/request'){
   const type=wsText(f,'type',60),priority=wsText(f,'priority',30),pg=wsText(f,'page',200),subject=wsText(f,'subject',120),details=wsText(f,'details',3000),image=wsText(f,'image_ref',100);
   if(!wsTypes.includes(type)||!['Normal','Time-sensitive'].includes(priority)||!wsPages.some(x=>x[0]===pg)||!subject||!details||wsText(f,'confirm',10)!=='yes'||(image&&!wsImages.some(x=>x.id===image)))return response(400,wsLayout(page,'requests','Request not saved','<div class="notice">Please complete the title, page, details and privacy confirmation.</div>'+wsLink(wsView('requests','&new=1'),'Return to form')));
