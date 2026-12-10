@@ -18,6 +18,38 @@ const aliases=['/services','/copy-of-faq','/recommended-services'];
 // Keep enquiry pathways functional, but do not target transactional forms in organic search.
 const nonIndexable=['/adult-pre-booking','/child-pre-booking'];
 const searchRoutes=routes.filter(route=>!nonIndexable.includes(route));
+
+// Production pages are directory index files. Use the same trailing-slash URLs in every SEO signal.
+const publicPath=route=>route==='/'?'/':route.replace(/\/+$/,'')+'/';
+const publicRoutes=new Set([...routes,...aliases]);
+const legacyTargets={'/services':'/choose-your-assessment','/copy-of-faq':'/local-resources','/recommended-services':'/local-resources'};
+const normalPath=path=>publicPath(legacyTargets[path]||path);
+function alignLinks(html){
+ return html.replace(/(href=["'])(\/[a-z0-9-]+)(?=[#?"'])/gi,(m,p,path)=>publicRoutes.has(path)?p+normalPath(path):m);
+}
+function alignAbsolute(html){
+ return html.replace(/https:\/\/www\.autismassessmentsfarnham\.co\.uk(\/[a-z0-9-]+)(?=[#?"'<\s])/gi,(m,path)=>publicRoutes.has(path)?canonical+normalPath(path):m);
+}
+// CTR improvements based on the pre-launch Search Console baseline. No new clinical claims.
+const searchCopy={
+ '/':{title:'Private Autism & ADHD Assessments Farnham | Surrey Clinic',description:'Private face-to-face autism and ADHD assessments for adults and children in Farnham, Surrey. Typical enquiry-to-clinic wait: 1–3 weeks. Explore fees and assessment options.'},
+ '/fees':{title:'Autism & ADHD Assessment Costs & Fees | Farnham, Surrey',description:'Compare private autism, ADHD and combined assessment fees for adults and children in Farnham, Surrey. See what is included, report and feedback arrangements, and how to enquire.'},
+ '/faq':{title:'Autism & ADHD Assessment FAQs | Fees, Reports & Wait Times',description:'Find answers about private autism and ADHD assessments in Farnham, Surrey: assessment steps, waiting times, fees, reports, feedback, PDA and female presentation.'},
+ '/adult-assessments':{title:'Private Adult Autism & ADHD Assessments | Farnham, Surrey',description:'Explore private adult autism, ADHD and combined assessment pathways at our Farnham clinic. Compare the assessment options, fees and how to get started.'},
+ '/pda-demand-avoidant-presentation':{title:'PDA (Demand Avoidance) & Autism Assessment | Farnham',description:'Learn about PDA and demand-avoidant presentations within autism assessment pathways at Autism Assessments Farnham, Surrey. Explore assessment options and support.'}
+};
+function updateSearchCopy(html,route){
+ const copy=searchCopy[route];if(!copy)return html;
+ const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;');
+ return html.replace(/<title>[\s\S]*?<\/title>/,()=>'<title>'+esc(copy.title)+'</title>')
+ .replace(/(<meta name="description" content=")[^"]*(")/,(_,a,b)=>a+esc(copy.description)+b)
+ .replace(/(<meta property="og:title" content=")[^"]*(")/,(_,a,b)=>a+esc(copy.title)+b)
+ .replace(/(<meta property="og:description" content=")[^"]*(")/,(_,a,b)=>a+esc(copy.description)+b)
+ .replace(/(<meta name="twitter:title" content=")[^"]*(")/,(_,a,b)=>a+esc(copy.title)+b)
+ .replace(/(<meta name="twitter:description" content=")[^"]*(")/,(_,a,b)=>a+esc(copy.description)+b)
+ .replace(/(<script[^>]*id="seo-schema"[^>]*>)([\s\S]*?)(<\/script>)/,(_,a,b,z)=>{try{const s=JSON.parse(b);for(const node of s['@graph']||[]){if(node['@type']==='WebPage'){node.name=copy.title;node.description=copy.description}}return a+JSON.stringify(s)+z}catch{return a+b+z}});
+}
+
 // Ensure the consent allowlist covers every intended public information route.
 const consentAllowlist=JSON.parse(consentScript.match(/const allowed=new Set\((\[[^\n]+\])\);/)[1]);
 if(consentAllowlist.length!==searchRoutes.length||searchRoutes.some(route=>!consentAllowlist.includes(route)))throw Error('Public consent route coverage mismatch');
@@ -38,15 +70,32 @@ for(const route of [...routes,...aliases,'/siteadmin']){
    html=html.replace(/(\/(?:app[1-4]\.js|styles\.css|portrait-polish\.(?:css|js)|client-review-nov23\.css|navigation-review\.js)\?v=)[^"']+/g,'$120261209speed1');
  }
  await mkdir(join(out,route.slice(1)),{recursive:true});
- await writeFile(join(out,path),route==='/siteadmin'?html:carouselSizes(localise(optimise(html),{html:true})));
+ await writeFile(join(out,path),route==='/siteadmin'?html:carouselSizes(localise(optimise(alignAbsolute(alignLinks(updateSearchCopy(html,route)))),{html:true})));
 }
 for(const file of ['app1.js','app2.js','app3.js','app4.js','styles.css','client-review-nov23.css','portrait-polish.css','portrait-polish.js','navigation-review.js','favicon.svg','logo-header.jpg','logo-main.jpg','sitemap.xml']){
  let contents=await readFile(file);
- if(file==='sitemap.xml')contents=Buffer.from(sitemap.split('\n').filter(line=>!nonIndexable.some(route=>line.includes('<loc>'+canonical+route+'</loc>'))).join('\n'));
- if(/^app[123]\.js$/.test(file))contents=Buffer.from(carouselSizes(localise(optimise(contents.toString()))));
+ if(file==='sitemap.xml')contents=Buffer.from(sitemap.split('\n').filter(line=>!nonIndexable.some(route=>line.includes('<loc>'+canonical+route+'</loc>'))).map(line=>alignAbsolute(line)).join('\n'));
+ if(/^app[123]\.js$/.test(file))contents=Buffer.from(carouselSizes(localise(optimise(alignLinks(contents.toString())))));
  if(file==='app4.js')contents=Buffer.from(localise(contents.toString(),{metadata:true}).replace("if(/\\.onrender\\.com$/i.test(location.hostname)){","if(false){").replace('function render(path){','function render(path,preserve=false){').replace("  document.getElementById('app').innerHTML=routes[path]||header('Page not found','Please return to the homepage.');","  if(!preserve)document.getElementById('app').innerHTML=routes[path]||header('Page not found','Please return to the homepage.');").replace('\nrender(getReviewRoute());','\nconst initialRoute=getReviewRoute().replace(/\\/+$/,\'\')||\'/\';\nrender(initialRoute,document.body.dataset.prerendered===\'yes\'&&document.body.dataset.reviewPath===initialRoute);'));
  if(file==='app4.js')contents=Buffer.from(contents.toString().replace('  document.title=data.title;','  setMeta(\'robots\', [\'/adult-pre-booking\',\'/child-pre-booking\'].includes(canonicalPath)||legacyCanonical[path]?\'noindex,follow\':\'index,follow\');\n  document.title=data.title;'));
  if(file==='app4.js'){const js=contents.toString();const needle='    a.onclick=e=>{';if(!js.includes(needle))throw Error('Navigation guard not found');contents=Buffer.from(js.replace(needle,needle+'\n      // Fresh documents isolate public analytics from clinical routes.\n      if(location.hostname===\'www.autismassessmentsfarnham.co.uk\')return;'));}
+ if(file==='app4.js'){
+   let js=contents.toString();
+   // Route keys remain slashless internally; URLs and metadata use the public directory paths.
+   js=js.replace('function buildSeoGraph(data,html){','function publicPath(path){return path==="/"?"/":path.replace(/\/+$/,"")+"/";}\nfunction buildSeoGraph(data,html){');
+   js=js.replaceAll('liveOrigin+data.canonical','liveOrigin+publicPath(data.canonical)')
+     .replaceAll('liveOrigin+path}}','liveOrigin+publicPath(path)}}')
+     .replaceAll("liveOrigin+'/fees'","liveOrigin+'/fees/'")
+     .replaceAll("liveOrigin+'/our-team#'","liveOrigin+'/our-team/#'")
+     .replaceAll("'/ehcp-expert-witness-reports#service'","'/ehcp-expert-witness-reports/#service'")
+     .replaceAll("liveOrigin+'/ehcp-expert-witness-reports'","liveOrigin+'/ehcp-expert-witness-reports/'")
+     .replace("return path+hash;","return publicPath(path)+hash;")
+     .replace("const path=u.searchParams.get('review')||u.pathname;","const path=(u.searchParams.get('review')||u.pathname).replace(/\/+$/,'')||'/';");
+   js=js.replace('function setMeta(name,content){','const publicSeoCopy='+JSON.stringify(searchCopy)+';\nfor(const [path,copy] of Object.entries(publicSeoCopy))if(seoMeta[path])Object.assign(seoMeta[path],copy);\nfunction setMeta(name,content){');
+   js=alignLinks(js);
+   contents=Buffer.from(js);
+ }
+
  if(file.endsWith('.css'))contents=Buffer.from(localise(contents.toString(),{css:true}));
  await writeFile(join(out,file),contents);
 }
@@ -59,7 +108,8 @@ for(const dir of ['images/clinicians','images/why-choose','images/site']){
  }
 }
 await cp('SEO-PRODUCTION-ROBOTS.txt',join(out,'robots.txt'));
-await cp('_redirects',join(out,'_redirects'));
+const redirectLines=[...routes.filter(route=>route!=='/').map(route=>route+' '+publicPath(route)+' 301'),...Object.entries(legacyTargets).flatMap(([from,to])=>[from+' '+publicPath(to)+' 301',publicPath(from)+' '+publicPath(to)+' 301'])];
+await writeFile(join(out,'_redirects'),redirectLines.join('\n')+'\n');
 // Prevent internal review notes from reaching any canonical page or browser-rendered route.
 const internalReview=/(?:remain subject to clinical approval|clinically approved before launch|New clinician coming soon|Details to follow|current information states that ADHD assessment|DEVELOPMENT PREVIEW)/i;
 const knownRoutes=new Set([...routes,...aliases,'/siteadmin']);
@@ -70,7 +120,7 @@ for(const route of routes){
  if(internalReview.test(main))throw Error('Internal review wording: '+route);
  if((main.match(/<h1(?:\s[^>]*)?>/gi)||[]).length!==1)issues.push(route+': H1 count');
  if((h.match(/<title>/gi)||[]).length!==1)issues.push(route+': title count');
- if((h.match(/rel="canonical"/gi)||[]).length!==1)issues.push(route+': canonical count');
+ if((h.match(/rel="canonical"/gi)||[]).length!==1||!h.includes('href="'+canonical+publicPath(route)+'"'))throw Error('Canonical URL mismatch: '+route);
  for(const m of h.matchAll(/href="(\/[^"#?]*)/g)){
    const target=m[1].replace(/\/$/,'')||'/';
    if(target.startsWith('/images/')){await readFile(join(out,target.slice(1)));continue;}
@@ -83,8 +133,8 @@ for(const route of routes){const h=await readFile(join(out,route.slice(1),'index
 if(/G-5MNQV5SD5Z|GTM-5ZFTWQPC|GTM-W79X5BPC/.test(await readFile(join(out,'siteadmin','index.html'),'utf8')))throw Error('Google tag leaked into private portal');
 if(consentScript.includes('GTM-')||!consentScript.includes('G-5MNQV5SD5Z'))throw Error('Unexpected analytics tag configuration');
 const publicSitemap=await readFile(join(out,'sitemap.xml'),'utf8');
-if((publicSitemap.match(/<loc>/g)||[]).length!==searchRoutes.length)throw Error('Unexpected public sitemap count');
-for(const route of nonIndexable){const h=await readFile(join(out,route.slice(1),'index.html'),'utf8');if(!h.includes('<meta name="robots" content="noindex,follow">')||publicSitemap.includes('<loc>'+canonical+route+'</loc>'))throw Error('Enquiry route indexing protection failed: '+route);}
+if((publicSitemap.match(/<loc>/g)||[]).length!==searchRoutes.length||searchRoutes.some(route=>!publicSitemap.includes('<loc>'+canonical+publicPath(route)+'</loc>')))throw Error('Unexpected public sitemap URL or count');
+for(const route of nonIndexable){const h=await readFile(join(out,route.slice(1),'index.html'),'utf8');if(!h.includes('<meta name="robots" content="noindex,follow">')||publicSitemap.includes('<loc>'+canonical+publicPath(route)+'</loc>'))throw Error('Enquiry route indexing protection failed: '+route);}
 console.log('Production build: '+searchRoutes.length+' indexable canonical pages, '+nonIndexable.length+' noindex enquiry routes, protected admin gateway, 3 legacy fallbacks; development and source files excluded.');
 
 // Generate a Google image sitemap from the actual published HTML (not decorative CSS).
@@ -109,7 +159,7 @@ for(const route of routes){
    else externalCount++;
    imgs.add(u.href);uniqueImages.add(u.href);
  }
- if(imgs.size&&!nonIndexable.includes(route)){imageCount+=imgs.size;entries.push('  <url><loc>'+xml(canonical+route)+'</loc>'+[...imgs].map(u=>'<image:image><image:loc>'+xml(u)+'</image:loc></image:image>').join('')+'</url>');}
+ if(imgs.size&&!nonIndexable.includes(route)){imageCount+=imgs.size;entries.push('  <url><loc>'+xml(canonical+publicPath(route))+'</loc>'+[...imgs].map(u=>'<image:image><image:loc>'+xml(u)+'</image:loc></image:image>').join('')+'</url>');}
 }
 await writeFile(join(out,'image-sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'+entries.join('\n')+'\n</urlset>\n');
 console.log('Image SEO QA: '+altCount+' HTML image instances have nonempty ALT; '+uniqueImages.size+' unique content images, '+imageCount+' page/image associations, '+entries.length+' image-bearing pages; '+externalCount+' external image references.');
