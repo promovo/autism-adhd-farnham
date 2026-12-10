@@ -82,7 +82,7 @@ for(const file of ['app1.js','app2.js','app3.js','app4.js','styles.css','client-
  if(file==='app4.js'){
    let js=contents.toString();
    // Route keys remain slashless internally; URLs and metadata use the public directory paths.
-   js=js.replace('function buildSeoGraph(data,html){','function publicPath(path){return path==="/"?"/":path.replace(/\/+$/,"")+"/";}\nfunction buildSeoGraph(data,html){');
+   js=js.replace('function buildSeoGraph(data,html){','function publicPath(path){return path==="/"?"/":path.replace(/\\/+$/,"")+"/";}\nfunction buildSeoGraph(data,html){');
    js=js.replaceAll('liveOrigin+data.canonical','liveOrigin+publicPath(data.canonical)')
      .replaceAll('liveOrigin+path}}','liveOrigin+publicPath(path)}}')
      .replaceAll("liveOrigin+'/fees'","liveOrigin+'/fees/'")
@@ -90,9 +90,10 @@ for(const file of ['app1.js','app2.js','app3.js','app4.js','styles.css','client-
      .replaceAll("'/ehcp-expert-witness-reports#service'","'/ehcp-expert-witness-reports/#service'")
      .replaceAll("liveOrigin+'/ehcp-expert-witness-reports'","liveOrigin+'/ehcp-expert-witness-reports/'")
      .replace("return path+hash;","return publicPath(path)+hash;")
-     .replace("const path=u.searchParams.get('review')||u.pathname;","const path=(u.searchParams.get('review')||u.pathname).replace(/\/+$/,'')||'/';");
+     .replace("const path=u.searchParams.get('review')||u.pathname;","const path=(u.searchParams.get('review')||u.pathname).replace(/\\/+$/,'')||'/';");
    js=js.replace('function setMeta(name,content){','const publicSeoCopy='+JSON.stringify(searchCopy)+';\nfor(const [path,copy] of Object.entries(publicSeoCopy))if(seoMeta[path])Object.assign(seoMeta[path],copy);\nfunction setMeta(name,content){');
    js=alignLinks(js);
+   new Function(js); // Syntax-check generated browser JavaScript before deploying.
    contents=Buffer.from(js);
  }
 
