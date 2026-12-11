@@ -106,6 +106,25 @@ export default {async fetch(req,env){
    try{await centralFetch(env,'/auth/v1/logout?scope=global',session.access_token,'POST')}catch{}
    const h=new Headers(headers);h.set('Location',base);h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
   }
+  if(portalMode==='agency'&&path===base+'/test-client-invite'){
+   if(identity?.role!=='agency')return response(403,page('Owner sign-in required','<main class="login"><div class="loginbox"><h1>Sign in with your individual Promovo account</h1><p>For security, client invitations require the central owner login, not the shared management password.</p><a href="'+base+'">Return to management</a></div></main>'));
+   const configuredMail=!!env.SITEADMIN_BREVO_API_KEY&&env.SITEADMIN_NOTIFICATION_SENDER==='info@promovo.co.uk';
+   const view=(message='',form=false)=>page('Test client invitation','<main class="login"><div class="loginbox">'+brand+'<h1>Test client invitation</h1><p>To: eva@promovo.co.uk</p><p>From: info@promovo.co.uk</p><p>This is a client-only invitation for the existing test account. Lisa will not be contacted.</p>'+(message?'<p class="notice">'+esc(message)+'</p>':'')+(form?'<form method="post" action="'+base+'/test-client-invite"><label><input type="checkbox" name="confirm" value="yes" required style="width:auto"> Send a fresh single-use invitation to my Eva mailbox.</label><button type="submit">Send test invitation</button></form>':'')+'<p><a href="'+base+'?view=settings">Back to connections</a></p></div></main>');
+   if(!configuredMail)return response(503,view('Brevo is not configured.'));
+   if(req.method==='GET')return response(200,view('',true));
+   if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return response(403,'Invalid request origin');
+   const b=await body(req);if(b.get('confirm')!=='yes')return response(400,view('Confirm the invitation first.',true));
+   if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,view('Too many attempts. Please try later.'));
+   let invite=null;try{invite=await centralFetch(env,'/functions/v1/'+'siteadmin-test-invite',access,'POST',{})}catch{}
+   const t=invite?.token_hash;if(typeof t!=='string'||!/^(?:[a-f0-9]{56}|[a-f0-9]{64})$/i.test(t))return response(409,view('An invitation could not be generated. Check whether the test account has already been activated.'));
+   const link='https://www.autismassessmentsfarnham.co.uk/'+'siteadmin/accept-invite?token_hash='+encodeURIComponent(t);
+   let message='Delivery outcome uncertain. Check Brevo transactional logs before retrying.';
+   try{
+    const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.SITEADMIN_BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},body:JSON.stringify({sender:{email:'info@promovo.co.uk',name:'Promovo Creative Marketing'},to:[{email:'eva@promovo.co.uk',contactPixelTrackingConsent:false}],subject:'Test invitation – Farnham SiteAdmin client account',textContent:'Hi Pippa,\n\nCreate your individual client account password using this single-use invitation:\n'+link+'\n\nChoose at least 12 characters, then sign in using eva@promovo.co.uk. This is a client-only test. Keep this link private and use it promptly.\n\nBest wishes,\nPromovo Creative Marketing',tags:['siteadmin-test-invite']}),signal:AbortSignal.timeout(10000)});
+    const result=await r.json().catch(()=>({}));if(r.ok&&result.messageId)message='Brevo accepted the invitation email. Open the Eva inbox and follow the activation link.';else if(!r.ok&&r.status>=400&&r.status<500)message='Brevo rejected the invitation email. Check sender verification and API key permissions.';
+   }catch{}
+   return response(200,view(message));
+  }
   if(req.method==='GET'&&path===base+'/account')return identity?response(200,centralAccountPage(identity,page)):redirect(base);
   if(req.method==='GET'&&path===base+'/seo-audit.csv'){if(!role)return redirect(base);return response(200,auditCSV(),{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="farnham-seo-audit.csv"'})}
   if(env.WORKSPACE_DB){
