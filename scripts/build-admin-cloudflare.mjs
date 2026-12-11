@@ -43,7 +43,7 @@ const draft=await post('/siteadmin/request',{type:'SEO',details:'Synthetic build
 if(mainSite){
  const mock={prepare(sql){return {bind(){return this},async all(){return {results:[]}},async first(){return sql.includes('COUNT(*)')?{total:0,open:0,done:0}:null}}}};
  const bound={...env,WORKSPACE_DB:mock,PORTAL_REPORT_JSON:JSON.stringify({ads:{period:'Synthetic test period',source:'Synthetic build only',impressions:100,clicks:10}})};
- const overview=await get('/siteadmin',bound,{cookie});assert.equal(overview.status,200);const html=await overview.text();assert(html.includes('Welcome to your website dashboard')&&html.includes('Paid search activity'));
+ const overview=await get('/siteadmin',bound,{cookie});assert.equal(overview.status,200);const html=await overview.text();assert(html.includes('Welcome to your digital marketing dashboard')&&html.includes('Paid search activity'));
  const library=await get('/siteadmin?view=website',bound,{cookie});assert.equal(library.status,200);assert((await library.text()).includes('Request replacement'));
  const reqForm=await get('/siteadmin?view=requests&new=1',bound,{cookie});assert.equal(reqForm.status,200);assert((await reqForm.text()).includes('Submit &amp; save request'));
  const blocked=await get('/siteadmin/image/FAR-AAAAAAAAAAAAAAAA',bound);assert.equal(blocked.status,303);
