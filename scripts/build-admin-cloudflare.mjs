@@ -63,7 +63,7 @@ if(mainSite){
 
  // All provider access belongs to agency management, including inherited report links.
  const providerLink=/href="https:\/\/(?:analytics\.google\.com|search\.google\.com\/search-console|ads\.google\.com|business\.google\.com|www\.bing\.com\/webmasters|pagespeed\.web\.dev)/i;
- const reportMock={prepare(sql){return {args:[],bind(...args){this.args=args;return this},async all(){return {results:[]}},async first(){if(this.args[0]==='GA4 aggregate')return {payload:JSON.stringify({propertyId:'568937261',measurementId:'G-SYNTHETIC',period:'Test',verifiedDate:'2026-12-11',source:'GA4'})};if(this.args[0]==='GSC aggregate')return {payload:JSON.stringify({siteUrl:'https://www.autismassessmentsfarnham.co.uk/',period:'Test',verifiedDate:'2026-12-11',source:'GSC',clicks:5})};return sql.includes('COUNT(*)')?{total:0,open:0,done:0}:null}}}};
+ const reportMock={prepare(sql){return {args:[],bind(...args){this.args=args;return this},async all(){return {results:[]}},async first(){if(this.args[0]==='GA4 aggregate')return {payload:JSON.stringify({propertyId:'568937261',measurementId:'G-SYNTHETIC',period:'Test',verifiedDate:'2026-12-11',source:'GA4'})};if(this.args[0]==='GSC aggregate')return {payload:JSON.stringify({siteUrl:'https://www.autismassessmentsfarnham.co.uk/',period:'Test',verifiedDate:'2026-12-11',source:'GSC',clicks:5,daily:[{date:'2026-12-07',clicks:2,impressions:100,ctr:2,position:20},{date:'2026-12-08',clicks:3,impressions:100,ctr:3,position:18}]})};return sql.includes('COUNT(*)')?{total:0,open:0,done:0}:null}}}};
  const reportEnv={...agencyConfig,WORKSPACE_DB:reportMock};
  for(const view of ['overview','insights','help','website','requests','communications','analytics','seo','ads','local','reports']){
   const resp=await get('/siteadmin?view='+view,reportEnv,{cookie});assert.equal(resp.status,200);const h=await resp.text();
@@ -71,8 +71,12 @@ if(mainSite){
   assert(!h.includes('Connections &amp; settings'),'Settings navigation exposed to client in '+view);
   assert(!h.includes('G-SYNTHETIC'),'Client sees agency measurement metadata');
  }
- const reportLibrary=await get('/siteadmin?view=reports',reportEnv,{cookie});const libraryHtml=await reportLibrary.text();assert(libraryHtml.includes('Organic search over time')&&libraryHtml.includes('Button clicks over time')&&libraryHtml.includes('Request update')&&!providerLink.test(libraryHtml));
- const singleReport=await get('/siteadmin?view=reports&report=organic-time',reportEnv,{cookie});assert.equal(singleReport.status,200);assert((await singleReport.text()).includes('Request fresh report'));
+ const reportLibrary=await get('/siteadmin?view=reports',reportEnv,{cookie});const libraryHtml=await reportLibrary.text();assert(libraryHtml.includes('Organic search over time')&&libraryHtml.includes('Button clicks over time')&&libraryHtml.includes('Generate report')&&!providerLink.test(libraryHtml));
+ const singleReport=await get('/siteadmin?view=reports&report=organic-time',reportEnv,{cookie});assert.equal(singleReport.status,200);const generated=await singleReport.text();assert(generated.includes('Generate report')&&generated.includes('Line chart')&&generated.includes('Report data'));
+ const filteredReport=await get('/siteadmin?view=reports&report=organic-time&range=custom&from=2026-12-07&to=2026-12-08&chart=bar&metric=ctr',reportEnv,{cookie});assert.equal(filteredReport.status,200);const filtered=await filteredReport.text();assert(filtered.includes('CTR (%)')&&filtered.includes('bar chart')&&filtered.includes('2 / 2'));
+ const quoteRequestForm=await get('/siteadmin?view=quotes&new=1',reportEnv,{cookie});assert.equal(quoteRequestForm.status,200);const quoteRequestHtml=await quoteRequestForm.text();assert(quoteRequestHtml.includes('Submit quote request')&&quoteRequestHtml.includes('Upload up to 3 images')&&quoteRequestHtml.includes('Business email'));
+ const comms=await get('/siteadmin?view=communications',reportEnv,{cookie});assert((await comms.text()).includes('Your conversations'));
+ const quoteImageUnauth=await get('/siteadmin/quote-image/FAR-AAAAAAAAAAAAAAAA/1',reportEnv);assert(!quoteImageUnauth.headers.get('content-type')?.startsWith('image/'));
  const reportRequest=await get('/siteadmin?view=help&report=button-time',reportEnv,{cookie});assert((await reportRequest.text()).includes('Requesting report: Button clicks over time'));
  console.log('Report library tests: individual report views, report-specific requests and no direct provider links.');
 
