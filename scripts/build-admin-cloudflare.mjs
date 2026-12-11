@@ -67,7 +67,7 @@ if(mainSite){
    if(u.pathname==='/auth/v1/logout')return Response.json({});
    throw Error('Unexpected account API path');
   };
-  const accountLoginPage=await get('/promovo-admin',centralEnv);assert((await accountLoginPage.text()).includes('Sign in with your Promovo account'));
+  const accountLoginPage=await get('/promovo-admin',centralEnv);const accountLoginHtml=await accountLoginPage.text();assert(accountLoginHtml.includes('Individual account')&&accountLoginHtml.includes('Email address')&&accountLoginHtml.includes('Use original portal password instead'));assert(accountLoginHtml.indexOf('/promovo-admin/account-login')<accountLoginHtml.indexOf('/promovo-admin/login')&&accountLoginHtml.indexOf('/promovo-admin/account-login')<accountLoginHtml.lastIndexOf('</div></main>'));
   const loginEnv={...centralEnv,WORKSPACE_DB:loginMock};
   const newLogin=await syntheticPost('/promovo-admin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},loginEnv);assert.equal(newLogin.status,303);assert(newLogin.headers.get('set-cookie').includes('__Host-promovo_account='+testAccess));
   const centralSession='__Host-promovo_account='+testAccess;
@@ -78,6 +78,14 @@ if(mainSite){
   membershipRole='agency';profileActive=false;const inactive=await get('/promovo-admin',centralEnv,{cookie:centralSession});assert(!(await inactive.text()).includes('Signed in as Promovo management'));
   profileActive=true;
   assert.equal((await syntheticPost('/siteadmin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},loginEnv)).status,403);
+  const clientEnabledEnv={...centralEnv,SITEADMIN_CENTRAL_CLIENTS_ENABLED:'1'};
+  const clientLogin=await get('/siteadmin',clientEnabledEnv);assert((await clientLogin.text()).includes('/siteadmin/account-login'));
+  assert.equal((await syntheticPost('/siteadmin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},{...clientEnabledEnv,WORKSPACE_DB:loginMock})).status,401);
+  membershipRole='client';
+  const approvedClient=await syntheticPost('/siteadmin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},{...clientEnabledEnv,WORKSPACE_DB:loginMock});assert.equal(approvedClient.status,303);assert(approvedClient.headers.get('set-cookie').includes('__Host-siteadmin_account='+testAccess));
+  const clientCentral=await get('/siteadmin',clientEnabledEnv,{cookie:'__Host-siteadmin_account='+testAccess});assert((await clientCentral.text()).includes('Signed in as Client'));
+  memberActive=false;const revokedClient=await get('/siteadmin',clientEnabledEnv,{cookie:'__Host-siteadmin_account='+testAccess});assert(!(await revokedClient.text()).includes('Signed in as Client'));memberActive=true;membershipRole='agency';
+
   assert.equal((await syntheticPost('/promovo-admin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},loginEnv,{origin:'https://example.com'})).status,403);
  }finally{globalThis.fetch=originalFetch}
  console.log('Central account checks: owner login, site membership, revoked and wrong-role access rejected, client migration disabled, origin protection and private account page.');
