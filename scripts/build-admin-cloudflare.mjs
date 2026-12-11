@@ -55,6 +55,33 @@ if(mainSite){
  const signedAgency=await syntheticPost('/promovo-admin/login',{password:testAgency},adminEnv);
  assert.equal(signedAgency.status,303);
  const agencyCookie=signedAgency.headers.get('set-cookie').split(';')[0];
+ const centralEnv={...agencyConfig,SITEADMIN_SUPABASE_URL:'https://ttmijeznufwdwuienrsz.supabase.co',SITEADMIN_SUPABASE_KEY:'sb_publishable_synthetic',SITEADMIN_CLIENT_ID:'3106798e-b660-48f6-b880-eeaa5debe0f9',SITEADMIN_CENTRAL_CLIENTS_ENABLED:'0'};
+ const testAccess='synthetic.test.token';let membershipRole='agency',memberActive=true,profileActive=true;
+ const originalFetch=globalThis.fetch;
+ try{
+  globalThis.fetch=async(input,options)=>{const u=new URL(input);if(u.hostname!=='ttmijeznufwdwuienrsz.supabase.co')throw Error('Unexpected external request during account test');
+   if(u.pathname==='/auth/v1/token')return Response.json({access_token:testAccess,expires_in:3600});
+   if(u.pathname==='/auth/v1/user')return Response.json({id:'26fa2926-1ac5-41fa-b690-b6f85c892395',email:'synthetic@example.com',email_confirmed_at:'2026-01-01',is_anonymous:false});
+   if(u.pathname==='/rest/v1/siteadmin_memberships')return Response.json(memberActive?[{access_role:membershipRole,active:true}]:[]);
+   if(u.pathname==='/rest/v1/profiles')return Response.json([{role:'owner',active:profileActive}]);
+   if(u.pathname==='/auth/v1/logout')return Response.json({});
+   throw Error('Unexpected account API path');
+  };
+  const accountLoginPage=await get('/promovo-admin',centralEnv);assert((await accountLoginPage.text()).includes('Sign in with your Promovo account'));
+  const loginEnv={...centralEnv,WORKSPACE_DB:loginMock};
+  const newLogin=await syntheticPost('/promovo-admin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},loginEnv);assert.equal(newLogin.status,303);assert(newLogin.headers.get('set-cookie').includes('__Host-promovo_account='+testAccess));
+  const centralSession='__Host-promovo_account='+testAccess;
+  const accountHome=await get('/promovo-admin',centralEnv,{cookie:centralSession});assert.equal(accountHome.status,200);assert((await accountHome.text()).includes('My account'));
+  const account=await get('/promovo-admin/account',centralEnv,{cookie:centralSession});assert((await account.text()).includes('Change password'));
+  memberActive=false;const revoked=await get('/promovo-admin',centralEnv,{cookie:centralSession});assert(!(await revoked.text()).includes('Signed in as Promovo management'));
+  memberActive=true;membershipRole='client';const wrongRole=await get('/promovo-admin',centralEnv,{cookie:centralSession});assert(!(await wrongRole.text()).includes('Signed in as Promovo management'));
+  membershipRole='agency';profileActive=false;const inactive=await get('/promovo-admin',centralEnv,{cookie:centralSession});assert(!(await inactive.text()).includes('Signed in as Promovo management'));
+  profileActive=true;
+  assert.equal((await syntheticPost('/siteadmin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},loginEnv)).status,403);
+  assert.equal((await syntheticPost('/promovo-admin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},loginEnv,{origin:'https://example.com'})).status,403);
+ }finally{globalThis.fetch=originalFetch}
+ console.log('Central account checks: owner login, site membership, revoked and wrong-role access rejected, client migration disabled, origin protection and private account page.');
+
  const agencyHome=await get('/promovo-admin',agencyConfig,{cookie:agencyCookie});assert.equal(agencyHome.status,200);assert((await agencyHome.text()).includes('Signed in as Promovo management'));
  const clientHome=await get('/siteadmin',agencyConfig,{cookie});assert((await clientHome.text()).includes('Signed in as Client'));
  const mockRow={id:'FAR-AAAAAAAAAAAAAAAA',created_at:'2026-01-01T00:00:00.000Z',updated_at:'2026-01-01T00:00:00.000Z',status:'Awaiting approval',review_version:1,review_url:'https://www.autismassessmentsfarnham.co.uk/',review_note:'Synthetic test',approved_at:'',subject:'Synthetic test',page:'/',details:'Synthetic',category:'SEO',priority:'Normal'};
