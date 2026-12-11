@@ -159,6 +159,13 @@ if(mainSite){
  assert.equal((await syntheticPost('/promovo-admin/decision',{...payload,decision:'approve'},roleEnv,{cookie:agencyCookie})).status,403);
  assert.equal((await syntheticPost('/siteadmin/decision',{...payload,decision:'approve'},roleEnv,{cookie})).status,303);
  assert.equal((await syntheticPost('/siteadmin/mail-log',{...payload},roleEnv,{cookie})).status,403);
+ for(const [prefix,session] of [['/siteadmin',cookie],['/promovo-admin',agencyCookie]]){
+  const thread=await get(prefix+'?view=communications&id='+mockRow.id,roleEnv,{cookie:session});assert.equal(thread.status,200);const threadHtml=await thread.text();assert(threadHtml.includes('Reply to this conversation')&&threadHtml.includes('Send reply')&&!threadHtml.includes('Prepare notification email')&&!threadHtml.includes('Record email sent by me')&&!threadHtml.includes('Record a project email')&&!threadHtml.includes('Recorded mailbox communications'));
+  for(const endpoint of ['email','email-record','mail-log'])assert.equal((await syntheticPost(prefix+'/'+endpoint,{id:mockRow.id},roleEnv,{cookie:session})).status,403);
+  const reply=await syntheticPost(prefix+'/comment',{id:mockRow.id,comment:'Synthetic conversation reply',confirm:'yes',return_view:'communications'},roleEnv,{cookie:session});assert.equal(reply.status,303);assert(reply.headers.get('location').includes('view=communications'));
+ }
+ console.log('Dashboard communication checks: client and agency can reply in thread; legacy manual mail actions disabled.');
+
  assert.equal((await syntheticPost('/siteadmin/decision',{...payload,updated:'stale',decision:'approve'},roleEnv,{cookie})).status,409);
  assert.equal((await syntheticPost('/promovo-admin/login',{password:env.ADMIN_PASSWORD},adminEnv)).status,401);
  assert.equal((await syntheticPost('/siteadmin/login',{password:testAgency},adminEnv)).status,401);
