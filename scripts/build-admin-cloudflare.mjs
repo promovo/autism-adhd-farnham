@@ -74,7 +74,7 @@ if(mainSite){
  const reportLibrary=await get('/siteadmin?view=reports',reportEnv,{cookie});const libraryHtml=await reportLibrary.text();assert(libraryHtml.includes('Organic search over time')&&libraryHtml.includes('Button clicks over time')&&libraryHtml.includes('Generate report')&&!providerLink.test(libraryHtml));
  const singleReport=await get('/siteadmin?view=reports&report=organic-time',reportEnv,{cookie});assert.equal(singleReport.status,200);const generated=await singleReport.text();assert(generated.includes('Generate report')&&generated.includes('Line chart')&&generated.includes('Report data'));
  const filteredReport=await get('/siteadmin?view=reports&report=organic-time&range=custom&from=2026-12-07&to=2026-12-08&chart=bar&metric=ctr',reportEnv,{cookie});assert.equal(filteredReport.status,200);const filtered=await filteredReport.text();assert(filtered.includes('CTR (%)')&&filtered.includes('bar chart')&&filtered.includes('2 / 2'));
- const quoteRequestForm=await get('/siteadmin?view=quotes&new=1',reportEnv,{cookie});assert.equal(quoteRequestForm.status,200);const quoteRequestHtml=await quoteRequestForm.text();assert(quoteRequestHtml.includes('Submit quote request')&&quoteRequestHtml.includes('Upload up to 3 images')&&quoteRequestHtml.includes('Business email'));
+ const quoteRequestForm=await get('/siteadmin?view=quotes&new=1',reportEnv,{cookie});assert.equal(quoteRequestForm.status,200);const quoteRequestHtml=await quoteRequestForm.text();assert(quoteRequestHtml.includes('Submit quote request')&&quoteRequestHtml.includes('Upload up to 3 images')&&quoteRequestHtml.includes('do not need to enter your contact details again')&&!quoteRequestHtml.includes('name="contact_email"')&&!quoteRequestHtml.includes('name="contact_name"'));
  const comms=await get('/siteadmin?view=communications',reportEnv,{cookie});assert((await comms.text()).includes('Your conversations'));
  const quoteImageUnauth=await get('/siteadmin/quote-image/FAR-AAAAAAAAAAAAAAAA/1',reportEnv);assert(!quoteImageUnauth.headers.get('content-type')?.startsWith('image/'));
  const reportRequest=await get('/siteadmin?view=help&report=button-time',reportEnv,{cookie});assert((await reportRequest.text()).includes('Requesting report: Button clicks over time'));
@@ -91,6 +91,10 @@ if(mainSite){
  const quoteMock={prepare(sql){return {sql,args:[],bind(...args){this.args=args;return this},async first(){return sql.includes('commercial_quotes WHERE id=')?q:null},async all(){return {results:[]}},async run(){return {meta:{changes:1}}}}},async batch(stmts){quoteBatch=stmts;return stmts.map(()=>({meta:{changes:1}}))}};
  const quoteEnv={...agencyConfig,WORKSPACE_DB:quoteMock};
  const quoteInput={quote_id:q.id,updated:q.updated_at,decision:'approve',confirm:'yes'};
+ const simplifiedRequest={subject:'Synthetic website brief',brief:'Test business website request',kind:'Both / please advise',budget:'Not sure / please advise',confirm:'yes'};
+ const requestResult=await syntheticPost('/siteadmin/quote-request',simplifiedRequest,quoteEnv,{cookie});assert.equal(requestResult.status,303);assert(requestResult.headers.get('location').includes('view=communications'));assert(quoteBatch[0].args.includes('Quotation'));
+ assert.equal((await syntheticPost('/siteadmin/client-contact-save',{contact_name:'Test',email:'test@example.com',source:'Test',confirm:'yes'},quoteEnv,{cookie})).status,403);
+
  assert.equal((await syntheticPost('/siteadmin/quote-create',{},quoteEnv,{cookie})).status,403);
  assert.equal((await syntheticPost('/siteadmin/invoice-save',{},quoteEnv,{cookie})).status,403);
  assert.equal((await syntheticPost('/siteadmin/recommendation-save',{},quoteEnv,{cookie})).status,403);
