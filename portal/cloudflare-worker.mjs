@@ -90,6 +90,22 @@ export default {async fetch(req,env){
   if(!configured)return response(503,page('Portal locked','<main class="login"><div class="loginbox">'+brand+'<h1>Secure access not activated</h1><p>The website administrator needs to configure portal access. No private information is available.</p><p><a href="'+web+'">Return to website</a></p></div></main>'));
   if(portalMode==='agency'&&(!agencyReady||!env.WORKSPACE_DB))return response(503,page('Management locked','<main class="login"><div class="loginbox">'+brand+'<h1>Management access not configured</h1><p>Contact the website administrator.</p></div></main>'));
   if(req.method==='GET'&&path==='/')return redirect(base);
+  if(portalMode==='client'&&path===base+'/accept-invite'&&centralConfigured(env)&&env.WORKSPACE_DB){
+   const validToken=t=>typeof t==='string'&&/^[a-fA-F0-9]{64}$/.test(t);
+   const invitePage=(t='',err='')=>page('Activate your account','<main class="login"><div class="loginbox">'+brand+'<h1>Create your password</h1><p>Activate your individual client account. Choose a password of at least 12 characters.</p>'+(err?'<p class="err">'+esc(err)+'</p>':'')+(validToken(t)?'<form method="post" action="'+base+'/accept-invite"><input type="hidden" name="token_hash" value="'+esc(t)+'"><label for="new_password">New password</label><input id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><label for="repeat_password">Confirm password</label><input id="repeat_password" name="repeat_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><button type="submit">Activate account</button></form>':'<p>This invitation link is invalid or incomplete. Please ask Promovo for a new invitation.</p>')+'<p><a href="'+base+'">Back to sign in</a></p></div></main>');
+   if(req.method==='GET')return response(200,invitePage(url.searchParams.get('token_hash')||''),{'Referrer-Policy':'no-referrer'});
+   if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return response(403,'Invalid request origin');
+   if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,invitePage('','Too many attempts. Please try again later.'));
+   const b=await body(req),t=b.get('token_hash'),pw=b.get('new_password')||'';
+   if(!validToken(t)||pw.length<12||pw.length>128||pw!==b.get('repeat_password'))return response(400,invitePage(t,'Check that your passwords match and meet the length requirement.'));
+   let session=null;try{session=await centralFetch(env,'/auth/v1/verify',null,'POST',{token_hash:t,type:'invite'})}catch{}
+   const verified=await centralIdentity(env,session?.access_token);
+   if(!verified)return response(401,invitePage('','This invitation is expired, already used, or not authorised for this workspace.'));
+   let updated=null;try{updated=await centralFetch(env,'/auth/v1/user',session.access_token,'PUT',{password:pw})}catch{}
+   if(updated?.id!==verified.id)return response(400,invitePage('','Password setup could not be completed. Please request a new invitation.'));
+   try{await centralFetch(env,'/auth/v1/logout?scope=global',session.access_token,'POST')}catch{}
+   const h=new Headers(headers);h.set('Location',base);h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
+  }
   if(req.method==='GET'&&path===base+'/account')return identity?response(200,centralAccountPage(identity,page)):redirect(base);
   if(req.method==='GET'&&path===base+'/seo-audit.csv'){if(!role)return redirect(base);return response(200,auditCSV(),{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="farnham-seo-audit.csv"'})}
   if(env.WORKSPACE_DB){
