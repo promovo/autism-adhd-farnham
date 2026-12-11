@@ -71,6 +71,10 @@ if(mainSite){
   assert(!h.includes('Connections &amp; settings'),'Settings navigation exposed to client in '+view);
   assert(!h.includes('G-SYNTHETIC'),'Client sees agency measurement metadata');
  }
+ const reportLibrary=await get('/siteadmin?view=reports',reportEnv,{cookie});const libraryHtml=await reportLibrary.text();assert(libraryHtml.includes('Organic search over time')&&libraryHtml.includes('Button clicks over time')&&libraryHtml.includes('Request update')&&!providerLink.test(libraryHtml));
+ const singleReport=await get('/siteadmin?view=reports&report=organic-time',reportEnv,{cookie});assert.equal(singleReport.status,200);assert((await singleReport.text()).includes('Request fresh report'));
+ const reportRequest=await get('/siteadmin?view=help&report=button-time',reportEnv,{cookie});assert((await reportRequest.text()).includes('Requesting report: Button clicks over time'));
+ console.log('Report library tests: individual report views, report-specific requests and no direct provider links.');
  const directSettings=await get('/siteadmin?view=settings',reportEnv,{cookie});assert.equal(directSettings.status,303);assert(directSettings.headers.get('location').includes('view=overview'));
  const managementSettings=await get('/promovo-admin?view=settings',reportEnv,{cookie:agencyCookie});assert.equal(managementSettings.status,200);const mh=await managementSettings.text();assert(mh.includes('Manage client reporting connections')&&providerLink.test(mh)&&mh.includes('Connections &amp; settings'));
  const fallbackClient=await get('/siteadmin',env,{cookie});assert(!providerLink.test(await fallbackClient.text()));
