@@ -103,6 +103,12 @@ if(mainSite){
  assert.equal((await syntheticPost('/siteadmin/quote-decision',quoteInput,quoteEnv,{cookie})).status,303);
  assert(quoteBatch.length===3&&quoteBatch[0].sql.includes("status='Approved'")&&quoteBatch[1].sql.includes('INSERT INTO requests'));
  console.log('Commercial checks: client-safe recommendation, quote and billing views, agency-only writes, stale approval rejection, atomic quote/work creation.');
+ const growth=await get('/siteadmin?view=recommendations',reportEnv,{cookie});const growthHtml=await growth.text();assert.equal(growth.status,200);assert(growthHtml.includes('Your growth roadmap')&&growthHtml.includes('ws-service-panel')&&growthHtml.includes('360°'));
+ const eva=await get('/siteadmin?view=eva&question=search',reportEnv,{cookie});const evaHtml=await eva.text();assert.equal(eva.status,200);assert(evaHtml.includes('Meet Eva')&&evaHtml.includes('Google recorded 5 clicks')&&evaHtml.includes('not a live generative AI model')&&!providerLink.test(evaHtml));
+ const actionCentre=await get('/siteadmin',reportEnv,{cookie});assert((await actionCentre.text()).includes('Action centre'));
+ const offersView=await get('/siteadmin?view=offers',reportEnv,{cookie});const offersHtml=await offersView.text();assert(offersHtml.includes('Special offers')&&!offersHtml.includes('Publish special offer'));
+ const privateEva=await get('/siteadmin?view=eva&question=search',reportEnv);assert(!(await privateEva.text()).includes('Google recorded 5 clicks'));
+ console.log('Growth workspace checks: sectioned service layout, action centre, verified-data Eva, private offers and authentication.');
  const directSettings=await get('/siteadmin?view=settings',reportEnv,{cookie});assert.equal(directSettings.status,303);assert(directSettings.headers.get('location').includes('view=overview'));
  const managementSettings=await get('/promovo-admin?view=settings',reportEnv,{cookie:agencyCookie});assert.equal(managementSettings.status,200);const mh=await managementSettings.text();assert(mh.includes('Manage client reporting connections')&&providerLink.test(mh)&&mh.includes('Connections &amp; settings'));
  const fallbackClient=await get('/siteadmin',env,{cookie});assert(!providerLink.test(await fallbackClient.text()));
