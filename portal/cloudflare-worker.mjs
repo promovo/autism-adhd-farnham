@@ -43,6 +43,18 @@ async function centralFetch(env,path,access,method='GET',payload){
  const r=await fetch(env.SITEADMIN_SUPABASE_URL+path,{method,headers,body:payload===undefined?undefined:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(10000)});
  if(!r.ok)return null;return await r.json().catch(()=>null);
 }
+async function centralPasswordSignIn(env,address,pw){
+ try{
+  const r=await fetch(env.SITEADMIN_SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:env.SITEADMIN_SUPABASE_KEY,'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({email:address,password:pw}),redirect:'error',signal:AbortSignal.timeout(15000)});
+  const b=await r.json().catch(()=>null);
+  if(r.ok&&b?.access_token)return {session:b};
+  if(r.status===429)return {reason:'limited'};
+  if(b?.error_code==='invalid_credentials'||b?.error_code==='email_not_confirmed'||b?.error_code==='user_banned')return {reason:'credentials'};
+  if(r.status===400||r.status===422)return {reason:'rejected'};
+  console.warn('SiteAdmin authentication service status:',r.status);
+  return {reason:'service'};
+ }catch(e){console.warn('SiteAdmin authentication connection failed:',e?.name||'Error');return {reason:'service'}}
+}
 async function centralIdentity(env,access){
  if(!centralConfigured(env)||!access||access.length>8000||!/^[A-Za-z0-9_.-]+$/.test(access))return null;
  try{
@@ -131,7 +143,13 @@ export default {async fetch(req,env){
    if(role){const handled=await wsHandle(req,env,report,projectUrl,page,role);if(handled){if(identity&&req.method==='GET'&&path===base&&handled.headers.get('content-type')?.includes('text/html')){const html=await handled.text();return new Response(html.replace('<div class="ws-top-actions"','<a class="btn alt" href="'+base+'/account">My account</a><div class="ws-top-actions"'),{status:handled.status,headers:handled.headers})}return handled}}
    else if(path.startsWith(base+'/image/'))return redirect(base);
   }
-  if(req.method==='GET'&&path===base)return response(200,role?dashboard():signIn());
+  if(req.method==='GET'&&path===base){
+   if(!role&&url.searchParams.get('connection-check')==='1'&&centralConfigured(env)){
+    let available=false;try{const r=await fetch(env.SITEADMIN_SUPABASE_URL+'/auth/v1/health',{headers:{apikey:env.SITEADMIN_SUPABASE_KEY,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(5000)});available=r.ok}catch{}
+    return response(available?200:503,signIn(available?'Authentication connection available. Sign in with your individual account.':'Authentication connection unavailable (reference AUTH-CONNECTION).'));
+   }
+   return response(200,role?dashboard():signIn());
+  }
   if(req.method==='POST'){
    if(req.headers.get('origin')!==url.origin)return response(403,signIn('Please reopen the portal directly in your browser and try again.'));
    if(path===base+'/account-login'){
@@ -139,9 +157,13 @@ export default {async fetch(req,env){
     if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,signIn('Too many sign-in attempts. Try again later.'));
     const b=await body(req),address=(b.get('email')||'').trim(),pw=b.get('password')||'';
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)||!pw||pw.length>256)return response(401,signIn('Unable to sign in.'));
-    let signed=null;try{signed=await centralFetch(env,'/auth/v1/token?grant_type=password',null,'POST',{email:address,password:pw})}catch{}
-    const verified=await centralIdentity(env,signed?.access_token);
-    if(!verified)return response(401,signIn('Unable to sign in with this account.'));
+    const attempt=await centralPasswordSignIn(env,address,pw),signed=attempt.session;
+    if(!signed){
+     const messages={limited:'Too many sign-in attempts. Please try again later.',credentials:'Unable to sign in with this email and password. Use your individual account password, not the old portal password.',rejected:'Unable to sign in with this account. Check your email and password.',service:'The authentication service is temporarily unavailable. Please contact Promovo (reference AUTH-CONNECTION).'};
+     return response(attempt.reason==='service'?503:attempt.reason==='limited'?429:401,signIn(messages[attempt.reason]||'Unable to sign in.'));
+    }
+    const verified=await centralIdentity(env,signed.access_token);
+    if(!verified)return response(401,signIn('Your account was authenticated, but workspace access could not be verified. Contact Promovo (reference AUTH-ACCESS).'));
     const h=new Headers(headers);h.set('Location',base);h.append('Set-Cookie',cookie(''));h.append('Set-Cookie',centralCookie(signed.access_token,Math.min(3600,Math.max(1,Number(signed.expires_in)||3600))));return new Response('',{status:303,headers:h});
    }
    if(path===base+'/account-password'){
