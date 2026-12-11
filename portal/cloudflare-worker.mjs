@@ -40,12 +40,12 @@ async function centralFetch(env,path,access,method='GET',payload){
  const headers={'apikey':env.SITEADMIN_SUPABASE_KEY,'Accept':'application/json'};
  if(access)headers.Authorization='Bearer '+access;
  if(payload!==undefined)headers['Content-Type']='application/json';
- const r=await fetch(env.SITEADMIN_SUPABASE_URL+path,{method,headers,body:payload===undefined?undefined:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(10000)});
+ const r=await fetch(env.SITEADMIN_SUPABASE_URL+path,{method,headers,body:payload===undefined?undefined:JSON.stringify(payload),redirect:'manual',signal:AbortSignal.timeout(10000)});
  if(!r.ok)return null;return await r.json().catch(()=>null);
 }
 async function centralPasswordSignIn(env,address,pw){
  try{
-  const r=await fetch(env.SITEADMIN_SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:env.SITEADMIN_SUPABASE_KEY,'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({email:address,password:pw}),redirect:'error',signal:AbortSignal.timeout(15000)});
+  const r=await fetch(env.SITEADMIN_SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:env.SITEADMIN_SUPABASE_KEY,'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({email:address,password:pw}),redirect:'manual',signal:AbortSignal.timeout(15000)});
   const b=await r.json().catch(()=>null);
   if(r.ok&&b?.access_token)return {session:b};
   if(r.status===429)return {reason:'limited'};
@@ -145,7 +145,7 @@ export default {async fetch(req,env){
   }
   if(req.method==='GET'&&path===base){
    if(!role&&url.searchParams.get('connection-check')==='1'&&centralConfigured(env)){
-    let available=false;try{const r=await fetch(env.SITEADMIN_SUPABASE_URL+'/auth/v1/health',{headers:{apikey:env.SITEADMIN_SUPABASE_KEY,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(5000)});available=r.ok}catch{}
+    let available=false;try{const r=await fetch(env.SITEADMIN_SUPABASE_URL+'/auth/v1/health',{headers:{apikey:env.SITEADMIN_SUPABASE_KEY,Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(5000)});available=r.ok}catch{}
     return response(available?200:503,signIn(available?'Authentication connection available. Sign in with your individual account.':'Authentication connection unavailable (reference AUTH-CONNECTION).'));
    }
    return response(200,role?dashboard():signIn());
