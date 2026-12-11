@@ -63,7 +63,7 @@ function centralLoginForm(env,legacyHTML){
  const form='<div class="line"></div><h2>Sign in with your Promovo account</h2><form method="post" action="'+base+'/account-login"><label for="account_email">Email address</label><input id="account_email" name="email" type="email" autocomplete="username" required maxlength="254"><label for="account_password">Password</label><input id="account_password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button>Sign in securely</button></form><p class="muted">Use your existing Promovo account. During the migration, the original portal password also works.</p>';
  return legacyHTML.replace('</main>',form+'</main>');
 }
-function centralAccountPage(identity){
+function centralAccountPage(identity,page){
  return page('My account','<main class="login"><div class="loginbox"><h1>My account</h1><p>Signed in as '+esc(identity.email)+'</p><p>Access is linked to your individual Promovo account.</p><h2>Change password</h2><form method="post" action="'+base+'/account-password"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required maxlength="256"><label for="new_password">New password (at least 12 characters)</label><input id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><label for="repeat_password">Confirm new password</label><input id="repeat_password" name="repeat_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><button>Change password</button></form><p>After changing your password, sign in again.</p><form method="post" action="'+base+'/logout"><button>Sign out</button></form><p><a href="'+base+'">Back to dashboard</a></p></div></main>');
 }
 
@@ -88,7 +88,7 @@ export default {async fetch(req,env){
   if(!configured)return response(503,page('Portal locked','<main class="login"><div class="loginbox">'+brand+'<h1>Secure access not activated</h1><p>The website administrator needs to configure portal access. No private information is available.</p><p><a href="'+web+'">Return to website</a></p></div></main>'));
   if(portalMode==='agency'&&(!agencyReady||!env.WORKSPACE_DB))return response(503,page('Management locked','<main class="login"><div class="loginbox">'+brand+'<h1>Management access not configured</h1><p>Contact the website administrator.</p></div></main>'));
   if(req.method==='GET'&&path==='/')return redirect(base);
-  if(req.method==='GET'&&path===base+'/account')return identity?response(200,centralAccountPage(identity)):redirect(base);
+  if(req.method==='GET'&&path===base+'/account')return identity?response(200,centralAccountPage(identity,page)):redirect(base);
   if(req.method==='GET'&&path===base+'/seo-audit.csv'){if(!role)return redirect(base);return response(200,auditCSV(),{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="farnham-seo-audit.csv"'})}
   if(env.WORKSPACE_DB){
    if(role){const handled=await wsHandle(req,env,report,projectUrl,page,role);if(handled){if(identity&&req.method==='GET'&&path===base&&handled.headers.get('content-type')?.includes('text/html')){const html=await handled.text();return new Response(html.replace('<div class="ws-top-actions"','<a class="btn alt" href="'+base+'/account">My account</a><div class="ws-top-actions"'),{status:handled.status,headers:handled.headers})}return handled}}
@@ -109,14 +109,14 @@ export default {async fetch(req,env){
    }
    if(path===base+'/account-password'){
     if(!identity||!env.WORKSPACE_DB)return redirect(base);
-    if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,centralAccountPage(identity));
+    if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,centralAccountPage(identity,page));
     const b=await body(req),current=b.get('current')||'',next=b.get('new_password')||'';
-    if(!current||current.length>256||next.length<12||next.length>128||next!==b.get('repeat_password'))return response(400,centralAccountPage(identity));
+    if(!current||current.length>256||next.length<12||next.length>128||next!==b.get('repeat_password'))return response(400,centralAccountPage(identity,page));
     const verified=await centralFetch(env,'/auth/v1/token?grant_type=password',null,'POST',{email:identity.email,password:current});
     const check=await centralIdentity(env,verified?.access_token);
-    if(check?.id!==identity.id)return response(401,centralAccountPage(identity));
+    if(check?.id!==identity.id)return response(401,centralAccountPage(identity,page));
     const changed=await centralFetch(env,'/auth/v1/user',verified.access_token,'PUT',{password:next});
-    if(!changed?.id||changed.id!==identity.id)return response(400,centralAccountPage(identity));
+    if(!changed?.id||changed.id!==identity.id)return response(400,centralAccountPage(identity,page));
     try{await centralFetch(env,'/auth/v1/logout?scope=global',verified.access_token,'POST')}catch{}
     const h=new Headers(headers);h.set('Location',base);h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
    }
