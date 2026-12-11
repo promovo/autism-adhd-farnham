@@ -58,11 +58,11 @@ async function centralIdentity(env,access){
   return {id:user.id,email:user.email||'',role};
  }catch{return null}
 }
-function centralLoginForm(env,legacyHTML){
+function centralLoginForm(env,legacyHTML,allowLegacy=true){
  if(!centralConfigured(env))return legacyHTML;
  const legacy=legacyHTML.match(/<form method="post" action="[^"]+\/login">[\s\S]*?<\/form>/);
  if(!legacy)return legacyHTML;
- const account='<div class="eyebrow" style="margin-top:18px">Individual account</div><form method="post" action="'+base+'/account-login"><label for="account_email">Email address</label><input id="account_email" name="email" type="email" autocomplete="username" required maxlength="254"><label for="account_password">Password</label><input id="account_password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button type="submit">Sign in securely</button></form><p class="muted" style="margin-top:12px">'+(portalMode==='agency'?'Use your existing Promovo account.':'Use your individual account once your invitation has been activated.')+'</p><details style="margin-top:18px;padding-top:16px;border-top:1px solid #dee5d8"><summary style="cursor:pointer;font-weight:600">Use original portal password instead</summary>'+legacy[0]+'</details>';
+ const account='<div class="eyebrow" style="margin-top:18px">Individual account</div><form method="post" action="'+base+'/account-login"><label for="account_email">Email address</label><input id="account_email" name="email" type="email" autocomplete="username" required maxlength="254"><label for="account_password">Password</label><input id="account_password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button type="submit">Sign in securely</button></form><p class="muted" style="margin-top:12px">'+(portalMode==='agency'?'Use your existing Promovo account.':'Use your individual account once your invitation has been activated.')+'</p>'+(allowLegacy?'<details style="margin-top:18px;padding-top:16px;border-top:1px solid #dee5d8"><summary style="cursor:pointer;font-weight:600">Use original portal password instead</summary>'+legacy[0]+'</details>':'');
  return legacyHTML.replace(legacy[0],()=>account);
 }
 function centralAccountPage(identity,page){
@@ -81,14 +81,14 @@ export default {async fetch(req,env){
  const access=centralRead(req),identity=access?await centralIdentity(env,access):null;
  const role=access?(identity?.role||''):portalMode!=='client'&&agencyReady&&await authenticated(req,agencySecret)?'agency':portalMode!=='agency'&&await authenticated(req,secret)?'client':'';
  const legacySignIn=(err='')=>portalMode==='agency'?login(err).replace('Welcome back','Promovo management').replace('Sign in to view website reports and request updates.','Private agency access. Manage client requests, review progress and record communications.').replace('Portal password','Management password'):portalMode==='client'?login(err):login(err).replace('</form>',(agencyReady?'<p class="muted">Use your client password or separate Promovo management password.</p>':'')+'</form>');
- const signIn=(err='')=>centralLoginForm(env,legacySignIn(err));
+ const signIn=(err='')=>centralLoginForm(env,legacySignIn(err),portalMode!=='agency'||agencyReady);
  let report={};try{const parsed=JSON.parse(env.PORTAL_REPORT_JSON||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))report=parsed}catch{}
  const projectUrl=typeof env.PROJECT_DOCUMENT_URL==='string'&&env.PROJECT_DOCUMENT_URL.startsWith('https://docs.google.com/')?env.PROJECT_DOCUMENT_URL:'';
  /* PORTAL_VIEWS */
  try{
   if(req.method==='GET'&&path==='/robots.txt')return response(200,'User-agent: *\nDisallow: /\n',{'Content-Type':'text/plain; charset=utf-8'});
   if(!configured)return response(503,page('Portal locked','<main class="login"><div class="loginbox">'+brand+'<h1>Secure access not activated</h1><p>The website administrator needs to configure portal access. No private information is available.</p><p><a href="'+web+'">Return to website</a></p></div></main>'));
-  if(portalMode==='agency'&&(!agencyReady||!env.WORKSPACE_DB))return response(503,page('Management locked','<main class="login"><div class="loginbox">'+brand+'<h1>Management access not configured</h1><p>Contact the website administrator.</p></div></main>'));
+  if(portalMode==='agency'&&((!agencyReady&&!centralConfigured(env))||!env.WORKSPACE_DB))return response(503,page('Management locked','<main class="login"><div class="loginbox">'+brand+'<h1>Management access not configured</h1><p>Contact the website administrator.</p></div></main>'));
   if(req.method==='GET'&&path==='/')return redirect(base);
   if(portalMode==='client'&&path===base+'/accept-invite'&&centralConfigured(env)&&env.WORKSPACE_DB){
    const validToken=t=>typeof t==='string'&&/^(?:[a-fA-F0-9]{56}|[a-fA-F0-9]{64})$/.test(t);
