@@ -48,7 +48,7 @@ async function centralIdentity(env,access){
  try{
   const user=await centralFetch(env,'/auth/v1/user',access);
   if(!user?.id||!user.email_confirmed_at||user.is_anonymous)return null;
-  const rows=await centralFetch(env,'/rest/v1/siteadmin_memberships?select=access_role,active&client_id=eq.'+encodeURIComponent(env.SITEADMIN_CLIENT_ID)+'&user_id=eq.'+encodeURIComponent(user.id)+'&active=eq.true',access);
+  const rows=await centralFetch(env,'/rest/v1/'+'siteadmin_memberships?select=access_role,active&client_id=eq.'+encodeURIComponent(env.SITEADMIN_CLIENT_ID)+'&user_id=eq.'+encodeURIComponent(user.id)+'&active=eq.true',access);
   const role=rows?.length===1?rows[0].access_role:null;
   if(role!==(portalMode==='agency'?'agency':'client'))return null;
   if(role==='agency'){
