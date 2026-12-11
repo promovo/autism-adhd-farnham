@@ -109,6 +109,11 @@ if(mainSite){
  const offersView=await get('/siteadmin?view=offers',reportEnv,{cookie});const offersHtml=await offersView.text();assert(offersHtml.includes('Special offers')&&!offersHtml.includes('Publish special offer'));
  const privateEva=await get('/siteadmin?view=eva&question=search',reportEnv);assert(!(await privateEva.text()).includes('Google recorded 5 clicks'));
  console.log('Growth workspace checks: sectioned service layout, action centre, verified-data Eva, private offers and authentication.');
+ const panel=await get('/siteadmin?view=reports&report=organic-time&eva_question=search',reportEnv,{cookie});const panelHtml=await panel.text();assert.equal(panel.status,200);assert(panelHtml.includes('ws-chat-launcher" open')&&panelHtml.includes('Google recorded 5 clicks')&&panelHtml.includes('Submit a request')&&panelHtml.includes('Organic search over time'));
+ const manual=await get('/siteadmin?view=submit',reportEnv,{cookie});const manualHtml=await manual.text();assert(manualHtml.includes('Choose the type of request')&&manualHtml.includes('Request a quote')&&manualHtml.includes('Website change'));
+ const panelRequest=await syntheticPost('/siteadmin/help-request',{topic:'Website help',question:'Synthetic business question',channel:'eva',confirm:'yes'},quoteEnv,{cookie});assert.equal(panelRequest.status,303);assert(panelRequest.headers.get('location').includes('view=communications'));
+ const privatePanel=await get('/siteadmin?view=reports&eva_question=search',reportEnv);assert(!(await privatePanel.text()).includes('Google recorded 5 clicks'));
+ console.log('Header chat checks: expanded Eva panel retains report context, manual request centre, saved chat request redirects to thread, authentication.');
  const directSettings=await get('/siteadmin?view=settings',reportEnv,{cookie});assert.equal(directSettings.status,303);assert(directSettings.headers.get('location').includes('view=overview'));
  const managementSettings=await get('/promovo-admin?view=settings',reportEnv,{cookie:agencyCookie});assert.equal(managementSettings.status,200);const mh=await managementSettings.text();assert(mh.includes('Manage client reporting connections')&&providerLink.test(mh)&&mh.includes('Connections &amp; settings'));
  const fallbackClient=await get('/siteadmin',env,{cookie});assert(!providerLink.test(await fallbackClient.text()));
