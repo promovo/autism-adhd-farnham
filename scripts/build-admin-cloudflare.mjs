@@ -68,6 +68,12 @@ if(mainSite){
    throw Error('Unexpected account API path');
   };
   const accountLoginPage=await get('/promovo-admin',centralEnv);const accountLoginHtml=await accountLoginPage.text();assert(accountLoginHtml.includes('Individual account')&&accountLoginHtml.includes('Email address')&&accountLoginHtml.includes('Use original portal password instead'));assert(accountLoginHtml.indexOf('/promovo-admin/account-login')<accountLoginHtml.indexOf('/promovo-admin/login')&&accountLoginHtml.indexOf('/promovo-admin/account-login')<accountLoginHtml.lastIndexOf('</div></main>'));
+  for(const invalidLegacy of ['', 'short',centralEnv.ADMIN_PASSWORD]){
+   const envNoLegacy={...centralEnv,PROMOVO_ADMIN_PASSWORD:invalidLegacy};
+   const loginPage=await get('/promovo-admin',envNoLegacy);assert.equal(loginPage.status,200);const h=await loginPage.text();assert(h.includes('/promovo-admin/account-login')&&!h.includes('Use original portal password instead')&&!h.includes('Management access not configured'));
+   const ownerHome=await get('/promovo-admin',envNoLegacy,{cookie:'__Host-promovo_account='+testAccess});assert.equal(ownerHome.status,200);assert((await ownerHome.text()).includes('Signed in as Promovo management'));
+   const disabledLegacy=await syntheticPost('/promovo-admin/login',{password:invalidLegacy},{...envNoLegacy,WORKSPACE_DB:loginMock});assert.equal(disabledLegacy.status,401);
+  }
   const loginEnv={...centralEnv,WORKSPACE_DB:loginMock};
   const newLogin=await syntheticPost('/promovo-admin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},loginEnv);assert.equal(newLogin.status,303);assert(newLogin.headers.get('set-cookie').includes('__Host-promovo_account='+testAccess));
   const centralSession='__Host-promovo_account='+testAccess;
