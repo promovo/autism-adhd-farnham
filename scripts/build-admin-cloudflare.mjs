@@ -60,6 +60,24 @@ if(mainSite){
  const mockRow={id:'FAR-AAAAAAAAAAAAAAAA',created_at:'2026-01-01T00:00:00.000Z',updated_at:'2026-01-01T00:00:00.000Z',status:'Awaiting approval',review_version:1,review_url:'https://www.autismassessmentsfarnham.co.uk/',review_note:'Synthetic test',approved_at:'',subject:'Synthetic test',page:'/',details:'Synthetic',category:'SEO',priority:'Normal'};
  const roleMock={prepare(sql){return {bind(){return this},async all(){return {results:[]}},async first(){return sql.startsWith('SELECT * FROM requests')?mockRow:null}}},async batch(){return [{meta:{changes:1}},{meta:{changes:1}}]}};
  const roleEnv={...agencyConfig,WORKSPACE_DB:roleMock};
+
+ // Insights and support use the existing authenticated workspace and role separation.
+ assert(html.includes('Insights &amp; updates')&&html.includes('Request recent site performance update'));
+ const insightPage=await get('/siteadmin?view=insights',bound,{cookie});assert.equal(insightPage.status,200);assert(!(await insightPage.text()).includes('Publish a verified update'));
+ const ask=await get('/siteadmin?view=help',bound,{cookie});assert.equal(ask.status,200);assert((await ask.text()).includes('Send request to Promovo'));
+ const agencyInsights=await get('/promovo-admin?view=insights',agencyConfig,{cookie:agencyCookie});assert((await agencyInsights.text()).includes('Publish a verified update'));
+ let saved=[];
+ const supportMock={prepare(sql){return {bind(...args){this.args=args;this.sql=sql;return this}}},async batch(statements){saved=statements;return statements.map(()=>({meta:{changes:1}}))}};
+ const supportEnv={...bound,WORKSPACE_DB:supportMock};
+ assert.equal((await syntheticPost('/siteadmin/help-request',{topic:'Website performance',confirm:'yes'},supportEnv,{cookie})).status,303);
+ assert(saved[0].args.includes('Performance update')&&saved[0].args.includes('Received'));
+ assert.equal((await syntheticPost('/siteadmin/help-request',{topic:'Website performance'},supportEnv,{cookie})).status,400);
+ assert.equal((await syntheticPost('/siteadmin/publish-insight',{topic:'Website performance',title:'Test',summary:'Test',evidence:'Test',attest:'yes'},supportEnv,{cookie})).status,403);
+ assert.equal((await syntheticPost('/siteadmin/answer-request',{id:mockRow.id,answer:'Test',evidence:'Test',attest:'yes'},supportEnv,{cookie})).status,403);
+ assert.equal((await syntheticPost('/siteadmin/help-request',{topic:'Website performance',confirm:'yes'},supportEnv,{cookie,origin:'https://example.com'})).status,403);
+ const unsignedHelp=await get('/siteadmin?view=help',bound);assert(!(await unsignedHelp.text()).includes('Send request to Promovo'));
+ console.log('Insights and support checks: overview, archive, help form, saved request, privacy confirmation, origin check and agency-only publishing/answering passed.');
+
  const payload={id:mockRow.id,version:'1',updated:mockRow.updated_at,next_status:'Completed',review_note:'Test',review_url:mockRow.review_url};
  assert.equal((await syntheticPost('/siteadmin/status',payload,roleEnv,{cookie})).status,403);
  assert.equal((await syntheticPost('/promovo-admin/status',payload,roleEnv,{cookie:agencyCookie})).status,400);
