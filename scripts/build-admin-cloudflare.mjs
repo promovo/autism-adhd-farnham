@@ -61,6 +61,22 @@ if(mainSite){
  const roleMock={prepare(sql){return {bind(){return this},async all(){return {results:[]}},async first(){return sql.startsWith('SELECT * FROM requests')?mockRow:null}}},async batch(){return [{meta:{changes:1}},{meta:{changes:1}}]}};
  const roleEnv={...agencyConfig,WORKSPACE_DB:roleMock};
 
+ // All provider access belongs to agency management, including inherited report links.
+ const providerLink=/href="https:\/\/(?:analytics\.google\.com|search\.google\.com\/search-console|ads\.google\.com|business\.google\.com|www\.bing\.com\/webmasters|pagespeed\.web\.dev)/i;
+ const reportMock={prepare(sql){return {args:[],bind(...args){this.args=args;return this},async all(){return {results:[]}},async first(){if(this.args[0]==='GA4 aggregate')return {payload:JSON.stringify({propertyId:'568937261',measurementId:'G-SYNTHETIC',period:'Test',verifiedDate:'2026-12-11',source:'GA4'})};if(this.args[0]==='GSC aggregate')return {payload:JSON.stringify({siteUrl:'https://www.autismassessmentsfarnham.co.uk/',period:'Test',verifiedDate:'2026-12-11',source:'GSC',clicks:5})};return sql.includes('COUNT(*)')?{total:0,open:0,done:0}:null}}}};
+ const reportEnv={...agencyConfig,WORKSPACE_DB:reportMock};
+ for(const view of ['overview','insights','help','website','requests','communications','analytics','seo','ads','local','reports']){
+  const resp=await get('/siteadmin?view='+view,reportEnv,{cookie});assert.equal(resp.status,200);const h=await resp.text();
+  assert(!providerLink.test(h),'Provider account link exposed to client in '+view);
+  assert(!h.includes('Connections &amp; settings'),'Settings navigation exposed to client in '+view);
+  assert(!h.includes('G-SYNTHETIC'),'Client sees agency measurement metadata');
+ }
+ const directSettings=await get('/siteadmin?view=settings',reportEnv,{cookie});assert.equal(directSettings.status,303);assert(directSettings.headers.get('location').includes('view=overview'));
+ const managementSettings=await get('/promovo-admin?view=settings',reportEnv,{cookie:agencyCookie});assert.equal(managementSettings.status,200);const mh=await managementSettings.text();assert(mh.includes('Manage client reporting connections')&&providerLink.test(mh)&&mh.includes('Connections &amp; settings'));
+ const fallbackClient=await get('/siteadmin',env,{cookie});assert(!providerLink.test(await fallbackClient.text()));
+ console.log('Client reporting permissions: no provider account links on 11 client views or fallback, direct settings route redirected, agency connection links retained.');
+
+
  // Insights and support use the existing authenticated workspace and role separation.
  assert(html.includes('Insights &amp; updates')&&html.includes('Request recent site performance update'));
  const insightPage=await get('/siteadmin?view=insights',bound,{cookie});assert.equal(insightPage.status,200);assert(!(await insightPage.text()).includes('Publish a verified update'));
