@@ -31,6 +31,42 @@ async function body(req){
 // Best-effort per-isolate limits. Add Cloudflare edge rate limiting before public handover.
 const attempts=new Map();let globalAttempts=[];
 function limit(req){const now=Date.now();for(const [k,v] of attempts)if(v.until<now)attempts.delete(k);globalAttempts=globalAttempts.filter(t=>t>now-600000);const ip=req.headers.get('cf-connecting-ip')||'unknown';let a=attempts.get(ip)||{count:0,until:now+600000};if(a.count>=8||globalAttempts.length>=120)return false;a.count++;attempts.set(ip,a);globalAttempts.push(now);return true;}
+
+const centralCookieName=portalMode==='agency'?'__Host-promovo_account':'__Host-siteadmin_account';
+const centralCookie=(value,seconds=0)=>centralCookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+seconds;
+const centralConfigured=env=>env.SITEADMIN_SUPABASE_URL==='https://ttmijeznufwdwuienrsz.supabase.co'&&typeof env.SITEADMIN_SUPABASE_KEY==='string'&&env.SITEADMIN_SUPABASE_KEY.startsWith('sb_publishable_')&&/^[a-f0-9-]{36}$/.test(env.SITEADMIN_CLIENT_ID||'')&&(portalMode==='agency'||env.SITEADMIN_CENTRAL_CLIENTS_ENABLED==='1');
+const centralRead=req=>(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(centralCookieName+'='))?.slice(centralCookieName.length+1)||'';
+async function centralFetch(env,path,access,method='GET',payload){
+ const headers={'apikey':env.SITEADMIN_SUPABASE_KEY,'Accept':'application/json'};
+ if(access)headers.Authorization='Bearer '+access;
+ if(payload!==undefined)headers['Content-Type']='application/json';
+ const r=await fetch(env.SITEADMIN_SUPABASE_URL+path,{method,headers,body:payload===undefined?undefined:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(10000)});
+ if(!r.ok)return null;return await r.json().catch(()=>null);
+}
+async function centralIdentity(env,access){
+ if(!centralConfigured(env)||!access||access.length>8000||!/^[A-Za-z0-9_.-]+$/.test(access))return null;
+ try{
+  const user=await centralFetch(env,'/auth/v1/user',access);
+  if(!user?.id||!user.email_confirmed_at||user.is_anonymous)return null;
+  const rows=await centralFetch(env,'/rest/v1/siteadmin_memberships?select=access_role,active&client_id=eq.'+encodeURIComponent(env.SITEADMIN_CLIENT_ID)+'&user_id=eq.'+encodeURIComponent(user.id)+'&active=eq.true',access);
+  const role=rows?.length===1?rows[0].access_role:null;
+  if(role!==(portalMode==='agency'?'agency':'client'))return null;
+  if(role==='agency'){
+   const profile=await centralFetch(env,'/rest/v1/profiles?select=role,active&id=eq.'+encodeURIComponent(user.id),access);
+   if(profile?.length!==1||profile[0].role!=='owner'||profile[0].active!==true)return null;
+  }
+  return {id:user.id,email:user.email||'',role};
+ }catch{return null}
+}
+function centralLoginForm(env,legacyHTML){
+ if(!centralConfigured(env))return legacyHTML;
+ const form='<div class="line"></div><h2>Sign in with your Promovo account</h2><form method="post" action="'+base+'/account-login"><label for="account_email">Email address</label><input id="account_email" name="email" type="email" autocomplete="username" required maxlength="254"><label for="account_password">Password</label><input id="account_password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button>Sign in securely</button></form><p class="muted">Use your existing Promovo account. During the migration, the original portal password also works.</p>';
+ return legacyHTML.replace('</main>',form+'</main>');
+}
+function centralAccountPage(identity){
+ return page('My account','<main class="login"><div class="loginbox"><h1>My account</h1><p>Signed in as '+esc(identity.email)+'</p><p>Access is linked to your individual Promovo account.</p><h2>Change password</h2><form method="post" action="'+base+'/account-password"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required maxlength="256"><label for="new_password">New password (at least 12 characters)</label><input id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><label for="repeat_password">Confirm new password</label><input id="repeat_password" name="repeat_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><button>Change password</button></form><p>After changing your password, sign in again.</p><form method="post" action="'+base+'/logout"><button>Sign out</button></form><p><a href="'+base+'">Back to dashboard</a></p></div></main>');
+}
+
 export default {async fetch(req,env){
  const url=new URL(req.url);
  if(url.protocol!=='https:'||!['farnham-siteadmin.pages.dev','admin.autismassessmentsfarnham.co.uk'].includes(url.hostname))return response(404,'Not found');
@@ -40,8 +76,10 @@ export default {async fetch(req,env){
  const agencyPassword=env.PROMOVO_ADMIN_PASSWORD||'';
  const agencyReady=agencyPassword.length>=20&&agencyPassword!==password;
  const agencySecret=secret+'\u0000promovo-management\u0000'+agencyPassword;
- const role=portalMode!=='client'&&agencyReady&&await authenticated(req,agencySecret)?'agency':portalMode!=='agency'&&await authenticated(req,secret)?'client':'';
- const signIn=(err='')=>portalMode==='agency'?login(err).replace('Welcome back','Promovo management').replace('Sign in to view website reports and request updates.','Private agency access. Manage client requests, review progress and record communications.').replace('Portal password','Management password'):portalMode==='client'?login(err):login(err).replace('</form>',(agencyReady?'<p class="muted">Use your client password or separate Promovo management password.</p>':'')+'</form>');
+ const access=centralRead(req),identity=access?await centralIdentity(env,access):null;
+ const role=access?(identity?.role||''):portalMode!=='client'&&agencyReady&&await authenticated(req,agencySecret)?'agency':portalMode!=='agency'&&await authenticated(req,secret)?'client':'';
+ const legacySignIn=(err='')=>portalMode==='agency'?login(err).replace('Welcome back','Promovo management').replace('Sign in to view website reports and request updates.','Private agency access. Manage client requests, review progress and record communications.').replace('Portal password','Management password'):portalMode==='client'?login(err):login(err).replace('</form>',(agencyReady?'<p class="muted">Use your client password or separate Promovo management password.</p>':'')+'</form>');
+ const signIn=(err='')=>centralLoginForm(env,legacySignIn(err));
  let report={};try{const parsed=JSON.parse(env.PORTAL_REPORT_JSON||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))report=parsed}catch{}
  const projectUrl=typeof env.PROJECT_DOCUMENT_URL==='string'&&env.PROJECT_DOCUMENT_URL.startsWith('https://docs.google.com/')?env.PROJECT_DOCUMENT_URL:'';
  /* PORTAL_VIEWS */
@@ -50,21 +88,46 @@ export default {async fetch(req,env){
   if(!configured)return response(503,page('Portal locked','<main class="login"><div class="loginbox">'+brand+'<h1>Secure access not activated</h1><p>The website administrator needs to configure portal access. No private information is available.</p><p><a href="'+web+'">Return to website</a></p></div></main>'));
   if(portalMode==='agency'&&(!agencyReady||!env.WORKSPACE_DB))return response(503,page('Management locked','<main class="login"><div class="loginbox">'+brand+'<h1>Management access not configured</h1><p>Contact the website administrator.</p></div></main>'));
   if(req.method==='GET'&&path==='/')return redirect(base);
+  if(req.method==='GET'&&path===base+'/account')return identity?response(200,centralAccountPage(identity)):redirect(base);
   if(req.method==='GET'&&path===base+'/seo-audit.csv'){if(!role)return redirect(base);return response(200,auditCSV(),{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="farnham-seo-audit.csv"'})}
   if(env.WORKSPACE_DB){
-   if(role){const handled=await wsHandle(req,env,report,projectUrl,page,role);if(handled)return handled}
+   if(role){const handled=await wsHandle(req,env,report,projectUrl,page,role);if(handled){if(identity&&req.method==='GET'&&path===base&&handled.headers.get('content-type')?.includes('text/html')){const html=await handled.text();return new Response(html.replace('<div class="ws-top-actions"','<a class="btn alt" href="'+base+'/account">My account</a><div class="ws-top-actions"'),{status:handled.status,headers:handled.headers})}return handled}}
    else if(path.startsWith(base+'/image/'))return redirect(base);
   }
   if(req.method==='GET'&&path===base)return response(200,role?dashboard():signIn());
   if(req.method==='POST'){
    if(req.headers.get('origin')!==url.origin)return response(403,signIn('Please reopen the portal directly in your browser and try again.'));
+   if(path===base+'/account-login'){
+    if(!centralConfigured(env)||!env.WORKSPACE_DB)return response(403,signIn('Account login not enabled.'));
+    if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,signIn('Too many sign-in attempts. Try again later.'));
+    const b=await body(req),address=(b.get('email')||'').trim(),pw=b.get('password')||'';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)||!pw||pw.length>256)return response(401,signIn('Unable to sign in.'));
+    let signed=null;try{signed=await centralFetch(env,'/auth/v1/token?grant_type=password',null,'POST',{email:address,password:pw})}catch{}
+    const verified=await centralIdentity(env,signed?.access_token);
+    if(!verified)return response(401,signIn('Unable to sign in with this account.'));
+    const h=new Headers(headers);h.set('Location',base);h.append('Set-Cookie',cookie(''));h.append('Set-Cookie',centralCookie(signed.access_token,Math.min(3600,Math.max(1,Number(signed.expires_in)||3600))));return new Response('',{status:303,headers:h});
+   }
+   if(path===base+'/account-password'){
+    if(!identity||!env.WORKSPACE_DB)return redirect(base);
+    if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,centralAccountPage(identity));
+    const b=await body(req),current=b.get('current')||'',next=b.get('new_password')||'';
+    if(!current||current.length>256||next.length<12||next.length>128||next!==b.get('repeat_password'))return response(400,centralAccountPage(identity));
+    const verified=await centralFetch(env,'/auth/v1/token?grant_type=password',null,'POST',{email:identity.email,password:current});
+    const check=await centralIdentity(env,verified?.access_token);
+    if(check?.id!==identity.id)return response(401,centralAccountPage(identity));
+    const changed=await centralFetch(env,'/auth/v1/user',verified.access_token,'PUT',{password:next});
+    if(!changed?.id||changed.id!==identity.id)return response(400,centralAccountPage(identity));
+    try{await centralFetch(env,'/auth/v1/logout?scope=global',verified.access_token,'POST')}catch{}
+    const h=new Headers(headers);h.set('Location',base);h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
+   }
    if(path===base+'/login'){
     if(!(env.WORKSPACE_DB?await wsLoginAllowed(req,env.WORKSPACE_DB,secret):limit(req)))return response(429,signIn('Too many sign-in attempts. Please try again later.'));
     const b=await body(req);const submitted=b.get('password')||'';const agency=portalMode!=='client'&&agencyReady&&await equal(submitted,agencyPassword);const client=portalMode!=='agency'&&await equal(submitted,password);if(!agency&&!client)return response(401,signIn('The password is incorrect.'));
+    if(access){const h=new Headers(headers);h.set('Location',base);h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(await token(agency?agencySecret:secret)));return new Response('',{status:303,headers:h})}
     return redirect(base,{'Set-Cookie':cookie(await token(agency?agencySecret:secret))});
    }
+   if(path===base+'/logout'){if(access){try{await centralFetch(env,'/auth/v1/logout?scope=local',access,'POST')}catch{}const h=new Headers(headers);h.set('Location',base);h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h})}return redirect(base,{'Set-Cookie':cookie('')});}
    if(!role)return redirect(base);
-   if(path===base+'/logout')return redirect(base,{'Set-Cookie':cookie('')});
    if(path===base+'/request'){
     const b=await body(req);const details=(b.get('details')||'').slice(0,3000).trim();if(!details)return response(400,dashboard('<p class="err">Please describe the requested change.</p>'));
     const kind=(b.get('type')||'Website update').slice(0,60);const subject='Farnham website change request: '+kind;
