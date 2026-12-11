@@ -75,6 +75,26 @@ if(mainSite){
  const singleReport=await get('/siteadmin?view=reports&report=organic-time',reportEnv,{cookie});assert.equal(singleReport.status,200);assert((await singleReport.text()).includes('Request fresh report'));
  const reportRequest=await get('/siteadmin?view=help&report=button-time',reportEnv,{cookie});assert((await reportRequest.text()).includes('Requesting report: Button clicks over time'));
  console.log('Report library tests: individual report views, report-specific requests and no direct provider links.');
+
+ // Commercial area: client sees only offered/approved records, management owns prices and invoice records.
+ for(const view of ['recommendations','quotes','billing']){
+   const resp=await get('/siteadmin?view='+view,reportEnv,{cookie});assert.equal(resp.status,200);const h=await resp.text();assert(!providerLink.test(h));assert(!h.includes('Create a tailored quotation')&&!h.includes('Add tailored recommendation')&&!h.includes('Link or reconcile a Dubsado invoice'));
+ }
+ const recAgency=await get('/promovo-admin?view=recommendations',reportEnv,{cookie:agencyCookie});assert((await recAgency.text()).includes('Add tailored recommendation'));
+ const quoteAgency=await get('/promovo-admin?view=quotes',reportEnv,{cookie:agencyCookie});assert((await quoteAgency.text()).includes('Create a tailored quotation'));
+ const q={id:'Q-FAR-AAAAAAAAAAAAAAAA',title:'Synthetic quote',kind:'One-off',amount_pence:10000,tax_terms:'Test',payment_terms:'Test',scope:'Test scope',rationale:'Test rationale',status:'Offered',valid_until:'2099-12-31',updated_at:'2026-12-11T00:00:00.000Z'};
+ let quoteBatch=[];
+ const quoteMock={prepare(sql){return {sql,args:[],bind(...args){this.args=args;return this},async first(){return sql.includes('commercial_quotes WHERE id=')?q:null},async all(){return {results:[]}},async run(){return {meta:{changes:1}}}}},async batch(stmts){quoteBatch=stmts;return stmts.map(()=>({meta:{changes:1}}))}};
+ const quoteEnv={...agencyConfig,WORKSPACE_DB:quoteMock};
+ const quoteInput={quote_id:q.id,updated:q.updated_at,decision:'approve',confirm:'yes'};
+ assert.equal((await syntheticPost('/siteadmin/quote-create',{},quoteEnv,{cookie})).status,403);
+ assert.equal((await syntheticPost('/siteadmin/invoice-save',{},quoteEnv,{cookie})).status,403);
+ assert.equal((await syntheticPost('/siteadmin/recommendation-save',{},quoteEnv,{cookie})).status,403);
+ assert.equal((await syntheticPost('/promovo-admin/quote-decision',quoteInput,quoteEnv,{cookie:agencyCookie})).status,403);
+ assert.equal((await syntheticPost('/siteadmin/quote-decision',{...quoteInput,updated:'stale'},quoteEnv,{cookie})).status,409);
+ assert.equal((await syntheticPost('/siteadmin/quote-decision',quoteInput,quoteEnv,{cookie})).status,303);
+ assert(quoteBatch.length===3&&quoteBatch[0].sql.includes("status='Approved'")&&quoteBatch[1].sql.includes('INSERT INTO requests'));
+ console.log('Commercial checks: client-safe recommendation, quote and billing views, agency-only writes, stale approval rejection, atomic quote/work creation.');
  const directSettings=await get('/siteadmin?view=settings',reportEnv,{cookie});assert.equal(directSettings.status,303);assert(directSettings.headers.get('location').includes('view=overview'));
  const managementSettings=await get('/promovo-admin?view=settings',reportEnv,{cookie:agencyCookie});assert.equal(managementSettings.status,200);const mh=await managementSettings.text();assert(mh.includes('Manage client reporting connections')&&providerLink.test(mh)&&mh.includes('Connections &amp; settings'));
  const fallbackClient=await get('/siteadmin',env,{cookie});assert(!providerLink.test(await fallbackClient.text()));
