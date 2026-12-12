@@ -162,6 +162,22 @@ if(mainSite){
  assert.equal((await syntheticPost('/siteadmin/marketing-publish',{id:marketingId,revision:'7',action:'blog-publish',confirm:'yes'},marketingEnv,{cookie})).status,403);
  console.log('Public blog checks: private drafts unavailable, only published snapshot served, escaped content, sitemap and withdrawal verified.');
 
+ const socialHome=await get('/siteadmin?view=social',marketingEnv,{cookie});assert.equal(socialHome.status,200);assert((await socialHome.text()).includes('Promovo Social Studio'));
+ assert.equal((await syntheticPost('/siteadmin/social-schedule',{id:marketingId,revision:'7',action:'queue',confirm:'yes'},marketingEnv,{cookie})).status,403);
+ assert.equal((await syntheticPost('/promovo-admin/social-schedule',{id:marketingId,revision:'7',action:'queue',confirm:'yes'},marketingEnv,{cookie:agencyCookie,origin:'https://example.com'})).status,403);
+ const mediaSource=await readFile('functions/social-media/[[path]].js','utf8');
+ const {onRequest:publicMedia}=await import('data:text/javascript;base64,'+Buffer.from(mediaSource).toString('base64'));
+ let availableMedia=false;const mediaDb={prepare(sql){assert(sql.includes("j.state IN ('sending','published')"));return {bind(){return this},async first(){return availableMedia?{bytes:[255,216,255,217]}:null}}}};
+ const mediaRequest=()=>publicMedia({request:new Request(origin+'/social-media/'+'a'.repeat(48)+'.jpg'),env:{WORKSPACE_DB:mediaDb}});
+ assert.equal((await mediaRequest()).status,404);availableMedia=true;const media=await mediaRequest();assert.equal(media.status,200);assert.equal(media.headers.get('content-type'),'image/jpeg');
+ const socialEngineSource=await readFile('portal/social-engine.mjs','utf8');
+ const {default:engine}=await import('data:text/javascript;base64,'+Buffer.from(socialEngineSource).toString('base64'));
+ assert.equal((await engine.fetch(new Request('https://public.example.com/status'),{})).status,404);
+ const engineDb={prepare(){return {bind(){return this},async first(){return null}}}};
+ const engineStatus=await engine.fetch(new Request('https://social-engine.internal/status'),{WORKSPACE_DB:engineDb});assert.equal(engineStatus.status,200);assert.equal((await engineStatus.json()).configured,false);
+ console.log('Social Studio checks: navigation, client scheduling rejected, origin checks, private media, private engine and disconnected state passed.');
+
+
  const mockRow={id:'FAR-AAAAAAAAAAAAAAAA',created_at:'2026-01-01T00:00:00.000Z',updated_at:'2026-01-01T00:00:00.000Z',status:'Awaiting approval',review_version:1,review_url:'https://www.autismassessmentsfarnham.co.uk/',review_note:'Synthetic test',approved_at:'',subject:'Synthetic test',page:'/',details:'Synthetic',category:'SEO',priority:'Normal'};
  const roleMock={prepare(sql){return {bind(){return this},async all(){return {results:[]}},async first(){return sql.startsWith('SELECT * FROM requests')?mockRow:null}}},async batch(){return [{meta:{changes:1}},{meta:{changes:1}}]}};
  const roleEnv={...agencyConfig,WORKSPACE_DB:roleMock};
