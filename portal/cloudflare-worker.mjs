@@ -70,15 +70,53 @@ async function centralIdentity(env,access){
   return {id:user.id,email:user.email||'',role};
  }catch{return null}
 }
+
+const accountPrivacy=web+'privacy-policy/';
+const accountSupport='<a href="mailto:info@promovo.co.uk">Contact Promovo</a> · <a href="'+accountPrivacy+'">Privacy policy</a>';
+const passwordAdvice='Use at least 8 characters. We recommend a longer, unique passphrase (15 or more characters). A password manager can help.';
+function acceptablePassword(p){return typeof p==='string'&&[...p].length>=8&&new TextEncoder().encode(p).length<=72&&!/^(password[0-9!]*|12345678[0-9]*|qwertyuiop|letmein123|promovo123|farnham123|autism123|abcdefgh|11111111|00000000)$/i.test(p)}
+const accountFooter='<div style="border-top:1px solid #dee5d8;margin-top:24px;padding-top:16px;font-size:13px;color:#667469"><p>Private business workspace. Not a patient or clinical portal.</p><p>'+accountSupport+'</p></div>';
+function accountScreen(page,title,sub,inside){return page(title,'<main class="login"><div class="loginbox">'+brand+'<div class="eyebrow">Your private workspace</div><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p>'+inside+accountFooter+'</div></main>')}
+const accountError=e=>e?'<p class="err" role="alert">'+esc(e)+'</p>':'';
+function passwordFields(){return '<p class="muted">'+esc(passwordAdvice)+'</p><label for="new_password">New password</label><div style="position:relative"><input id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></div><label for="repeat_password">Confirm password</label><input id="repeat_password" name="repeat_password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required><label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input style="width:auto" type="checkbox" data-show-password> Show passwords</label><script src="'+base+'/account-ui.js" defer></script>'}
+const accountScript="document.querySelectorAll('[data-show-password]').forEach(function(c){c.addEventListener('change',function(){document.querySelectorAll('input[autocomplete=\\\"new-password\\\"],input[autocomplete=\\\"current-password\\\"]').forEach(function(p){p.type=c.checked?'text':'password'})})});";
+const setupCookieName=portalMode==='agency'?'__Host-promovo_setup':'__Host-farnham_setup';
+const setupCookie=(value,seconds=0)=>setupCookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+seconds;
+const setupRead=req=>(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(setupCookieName+'='))?.slice(setupCookieName.length+1)||'';
+const validEmailToken=t=>typeof t==='string'&&/^(?:[a-fA-F0-9]{56}|[a-fA-F0-9]{64})$/.test(t);
+const accountUrl=role=>web+(role==='agency'?'promovo-admin':'site'+'admin');
+const accountMailReady=env=>!!env.SITEADMIN_BREVO_API_KEY&&env.SITEADMIN_NOTIFICATION_SENDER==='info@promovo.co.uk';
+function accountEmail(type,link,role){
+ const invite=type==='invite',title=invite?'Welcome to SiteAdmin':'Reset your password',action=invite?'Set up my account':'Choose a new password',intro=invite?'Your private website and marketing workspace is ready. Create your password using the secure link below, then sign in with your invited email address.':'We received a request to reset the password for your SiteAdmin account. Use the secure link below to choose a new password.';
+ const portal=accountUrl(role),support='info@promovo.co.uk',safe=esc(link);
+ const html='<!doctype html><html lang="en"><body style="margin:0;padding:0;background:#edf1ed;color:#263d32;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#edf1ed"><tr><td align="center" style="padding:32px 14px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #dce5dc"><tr><td style="background:#214b3b;color:#fff;padding:26px 32px"><p style="margin:0;font-size:12px;letter-spacing:2px;color:#e6d9a8">PROMOVO CREATIVE MARKETING</p><p style="margin:8px 0 0;font-size:25px;font-weight:bold">SiteAdmin</p></td></tr><tr><td style="padding:32px"><p style="margin:0 0 10px;color:#557461;font-size:13px;letter-spacing:1px">YOUR PRIVATE WORKSPACE</p><h1 style="margin:0 0 16px;font-size:27px;line-height:1.25;color:#214b3b">'+esc(title)+'</h1><p style="font-size:16px;line-height:1.65;margin:0 0 24px">'+esc(intro)+'</p><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#214b3b" style="border-radius:7px"><a href="'+safe+'" style="display:inline-block;padding:15px 24px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px">'+esc(action)+'</a></td></tr></table><p style="margin:24px 0 8px;font-size:13px;line-height:1.6;color:#56675b">This link is single-use and time-limited. If it expires, request a new link from the sign-in page. If you were not expecting this email, ignore it or contact us.</p><p style="font-size:12px;line-height:1.6;overflow-wrap:anywhere;word-break:break-all">Button not working? Copy this link into your browser:<br><a href="'+safe+'" style="color:#214b3b">'+safe+'</a></p><p style="margin:24px 0 0;font-size:15px;line-height:1.6">Best wishes,<br><strong>Promovo Creative Marketing</strong></p></td></tr><tr><td style="background:#f4f6f1;padding:22px 32px;font-size:12px;line-height:1.8;color:#596b5e"><a style="color:#214b3b" href="'+esc(portal)+'">Sign in to SiteAdmin</a> &nbsp;·&nbsp; <a style="color:#214b3b" href="mailto:'+support+'">Account support</a> &nbsp;·&nbsp; <a style="color:#214b3b" href="'+esc(accountPrivacy)+'">Privacy policy</a><br>Account service email, not a marketing subscription. Never share your password or this link.</td></tr></table></td></tr></table></body></html>';
+ return {subject:invite?'Welcome to SiteAdmin – set up your account':'SiteAdmin – reset your password',htmlContent:html,textContent:title+'\n\n'+intro+'\n\n'+action+': '+link+'\n\nThis link is single-use and time-limited. Request a new link from '+portal+' if needed. If unexpected, ignore this email.\n\nAccount support: '+support+'\nPrivacy: '+accountPrivacy+'\n\nPromovo Creative Marketing'};
+}
+async function sendAccountEmail(env,address,type,t,role){
+ if(!accountMailReady(env)||!validEmailToken(t))return 'unconfigured';
+ const link=accountUrl(role)+(type==='invite'?'/accept-invite':'/reset-password')+'?token_hash='+encodeURIComponent(t);
+ const content=accountEmail(type,link,role);
+ try{const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.SITEADMIN_BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},body:JSON.stringify({...content,sender:{email:'info@promovo.co.uk',name:'Promovo | SiteAdmin'},replyTo:{email:'info@promovo.co.uk',name:'Promovo support'},to:[{email:address,contactPixelTrackingConsent:false}],tags:['siteadmin-account-'+type]}),redirect:'manual',signal:AbortSignal.timeout(10000)});const b=await r.json().catch(()=>null);return r.ok&&b?.messageId?'accepted':r.status>=400&&r.status<500?'rejected':'uncertain'}catch{return 'uncertain'}
+}
+async function requestAccountEmail(env,address,role){
+ if(!accountMailReady(env)||!env.SITEADMIN_ACCOUNT_EMAIL_SECRET)return 'unconfigured';
+ try{const r=await fetch(env.SITEADMIN_SUPABASE_URL+'/functions/v1/'+'siteadmin-account-email',{method:'POST',headers:{apikey:env.SITEADMIN_SUPABASE_KEY,'x-siteadmin-bridge':env.SITEADMIN_ACCOUNT_EMAIL_SECRET,'Content-Type':'application/json'},body:JSON.stringify({email:address,role}),redirect:'manual',signal:AbortSignal.timeout(10000)});const a=await r.json().catch(()=>null);if(!r.ok)return 'unavailable';if(!validEmailToken(a?.token_hash)||!['invite','recovery'].includes(a?.type))return 'not-eligible';return sendAccountEmail(env,address,a.type,a.token_hash,role)}catch{return 'unavailable'}
+}
+async function accountAddressAllowed(db,secret,address){
+ const now=Date.now(),window=Math.floor(now/900000),bucket=hex(await crypto.subtle.sign('HMAC',await key(secret),encoder.encode('account-email:'+address.toLowerCase()+':'+window)));
+ const r=await db.prepare('INSERT INTO login_limits(bucket,attempts,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts').bind(bucket,(window+1)*900000).first();
+ return Number(r?.attempts||99)<=2;
+}
+
 function centralLoginForm(env,legacyHTML,allowLegacy=true){
  if(!centralConfigured(env))return legacyHTML;
  const legacy=legacyHTML.match(/<form method="post" action="[^"]+\/login">[\s\S]*?<\/form>/);
  if(!legacy)return legacyHTML;
- const account='<div class="eyebrow" style="margin-top:18px">Individual account</div><form method="post" action="'+base+'/account-login"><label for="account_email">Email address</label><input id="account_email" name="email" type="email" autocomplete="username" required maxlength="254"><label for="account_password">Password</label><input id="account_password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button type="submit">Sign in securely</button></form><p class="muted" style="margin-top:12px">'+(portalMode==='agency'?'Use your existing Promovo account.':'Use your individual account once your invitation has been activated.')+'</p>'+(allowLegacy?'<details style="margin-top:18px;padding-top:16px;border-top:1px solid #dee5d8"><summary style="cursor:pointer;font-weight:600">Use original portal password instead</summary>'+legacy[0]+'</details>':'');
- return legacyHTML.replace(legacy[0],()=>account);
+ const account='<div class="eyebrow" style="margin-top:18px">Individual account</div><form method="post" action="'+base+'/account-login"><label for="account_email">Email address</label><input id="account_email" name="email" type="email" autocomplete="username" required maxlength="254"><label for="account_password">Password</label><input id="account_password" name="password" type="password" autocomplete="current-password" required maxlength="256"><label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input style="width:auto" type="checkbox" data-show-password> Show password</label><script src="'+base+'/account-ui.js" defer></script><button type="submit">Sign in securely</button></form><p style="margin:14px 0"><a href="'+base+'/forgot-password">Forgot password or need a new invitation?</a></p><p class="muted" style="margin-top:12px">'+(portalMode==='agency'?'Use your existing Promovo account.':'Use your individual account once your invitation has been activated.')+'</p>'+(allowLegacy?'<details style="margin-top:18px;padding-top:16px;border-top:1px solid #dee5d8"><summary style="cursor:pointer;font-weight:600">Use original portal password instead</summary>'+legacy[0]+'</details>':'');
+ return legacyHTML.replace(legacy[0],()=>account+accountFooter);
 }
-function centralAccountPage(identity,page){
- return page('My account','<main class="login"><div class="loginbox"><h1>My account</h1><p>Signed in as '+esc(identity.email)+'</p><p>Access is linked to your individual Promovo account.</p><h2>Change password</h2><form method="post" action="'+base+'/account-password"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required maxlength="256"><label for="new_password">New password (at least 12 characters)</label><input id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><label for="repeat_password">Confirm new password</label><input id="repeat_password" name="repeat_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><button>Change password</button></form><p>After changing your password, sign in again.</p><form method="post" action="'+base+'/logout"><button>Sign out</button></form><p><a href="'+base+'">Back to dashboard</a></p></div></main>');
+function centralAccountPage(identity,page,message=''){
+ return accountScreen(page,'My account','Manage your own sign-in details and account security.','<div style="padding:16px;background:#f1f5ee;border-radius:8px"><strong>'+esc(identity.email)+'</strong><p class="muted" style="margin:6px 0 0">Email address · '+esc(identity.role==='agency'?'Promovo administrator':'Client account')+'</p><p class="muted">To change your sign-in email, contact Promovo so we can verify the new address.</p></div>'+accountError(message)+'<h2 style="margin-top:24px">Change password</h2><form method="post" action="'+base+'/account-password"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required maxlength="256">'+passwordFields()+'<button type="submit">Save new password</button></form><p class="muted">Changing your password signs you out. Sign in again using your new password.</p><p><a href="'+base+'/forgot-password">Forgot your current password?</a></p><h2 style="margin-top:24px">Session</h2><form method="post" action="'+base+'/logout"><button class="btn alt">Sign out</button></form><p><a href="'+base+'">Back to dashboard</a></p>');
 }
 
 export default {async fetch(req,env){
@@ -102,21 +140,44 @@ export default {async fetch(req,env){
   if(!configured)return response(503,page('Portal locked','<main class="login"><div class="loginbox">'+brand+'<h1>Secure access not activated</h1><p>The website administrator needs to configure portal access. No private information is available.</p><p><a href="'+web+'">Return to website</a></p></div></main>'));
   if(portalMode==='agency'&&((!agencyReady&&!centralConfigured(env))||!env.WORKSPACE_DB))return response(503,page('Management locked','<main class="login"><div class="loginbox">'+brand+'<h1>Management access not configured</h1><p>Contact the website administrator.</p></div></main>'));
   if(req.method==='GET'&&path==='/')return redirect(base);
-  if(portalMode==='client'&&path===base+'/accept-invite'&&centralConfigured(env)&&env.WORKSPACE_DB){
-   const validToken=t=>typeof t==='string'&&/^(?:[a-fA-F0-9]{56}|[a-fA-F0-9]{64})$/.test(t);
-   const invitePage=(t='',err='')=>page('Activate your account','<main class="login"><div class="loginbox">'+brand+'<h1>Create your password</h1><p>Activate your individual client account. Choose a password of at least 12 characters.</p>'+(err?'<p class="err">'+esc(err)+'</p>':'')+(validToken(t)?'<form method="post" action="'+base+'/accept-invite"><input type="hidden" name="token_hash" value="'+esc(t)+'"><label for="new_password">New password</label><input id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><label for="repeat_password">Confirm password</label><input id="repeat_password" name="repeat_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><button type="submit">Activate account</button></form>':'<p>This invitation link is invalid or incomplete. Please ask Promovo for a new invitation.</p>')+'<p><a href="'+base+'">Back to sign in</a></p></div></main>');
-   if(req.method==='GET')return response(200,invitePage(url.searchParams.get('token_hash')||''),{'Referrer-Policy':'no-referrer'});
+  if(req.method==='GET'&&path===base+'/account-ui.js')return response(200,accountScript,{'Content-Type':'application/javascript; charset=utf-8'});
+  if(path===base+'/forgot-password'&&centralConfigured(env)&&env.WORKSPACE_DB){
+   const form=(err='')=>accountScreen(page,'Account access','Enter the email address associated with your workspace. We will send a setup or password-reset link if your account is eligible.',accountError(err)+'<form method="post" action="'+base+'/forgot-password"><label for="recovery_email">Email address</label><input id="recovery_email" name="email" type="email" autocomplete="email" required maxlength="254"><button type="submit">Send secure link</button></form><p><a href="'+base+'">Back to sign in</a></p>');
+   if(req.method==='GET')return response(200,form());
    if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return response(403,'Invalid request origin');
-   if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,invitePage('','Too many attempts. Please try again later.'));
-   const b=await body(req),t=b.get('token_hash'),pw=b.get('new_password')||'';
-   if(!validToken(t)||pw.length<12||pw.length>128||pw!==b.get('repeat_password'))return response(400,invitePage(t,'Check that your passwords match and meet the length requirement.'));
-   let session=null;try{session=await centralFetch(env,'/auth/v1/verify',null,'POST',{token_hash:t,type:'invite'})}catch{}
+   if(!accountMailReady(env)||!env.SITEADMIN_ACCOUNT_EMAIL_SECRET)return response(503,form('Account email is temporarily unavailable. Please contact Promovo.'));
+   if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,form('Too many requests. Please try again later.'));
+   const f=await body(req),address=(f.get('email')||'').trim().toLowerCase();
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)||address.length>254)return response(400,form('Enter a valid email address.'));
+   if(await accountAddressAllowed(env.WORKSPACE_DB,secret,address))await requestAccountEmail(env,address,portalMode==='agency'?'agency':'client');
+   return response(200,accountScreen(page,'Check your inbox','If your email is registered and authorised, a secure link will be sent shortly. Check your spam folder too.','<p>Allow a few minutes before requesting another link. If you still need help, contact Promovo.</p><a class="btn" href="'+base+'">Return to sign in</a>'));
+  }
+  if((path===base+'/accept-invite'&&portalMode==='client'||path===base+'/reset-password')&&centralConfigured(env)&&env.WORKSPACE_DB){
+   const invite=path===base+'/accept-invite',type=invite?'invite':'recovery';
+   const view=(t='',error='')=>accountScreen(page,invite?'Welcome to your workspace':'Reset your password',invite?'Activate your account using your secure invitation.':'Confirm your secure link to choose a new password.',accountError(error)+(validEmailToken(t)?'<form method="post" action="'+base+(invite?'/accept-invite':'/reset-password')+'"><input type="hidden" name="token_hash" value="'+esc(t)+'"><button type="submit">'+(invite?'Continue to account setup':'Continue to reset password')+'</button></form>':'<p>This link is incomplete, expired or has already been used.</p><a class="btn" href="'+base+'/forgot-password">Request a new link</a>')+'<p><a href="'+base+'">Back to sign in</a></p>');
+   if(req.method==='GET')return response(200,view(url.searchParams.get('token_hash')||''),{'Referrer-Policy':'no-referrer'});
+   if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return response(403,'Invalid request origin');
+   if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,view('','Too many attempts. Please try again later.'));
+   const f=await body(req),t=f.get('token_hash');
+   if(!validEmailToken(t))return response(400,view('','Invalid link.'));
+   let session=null;try{session=await centralFetch(env,'/auth/v1/verify',null,'POST',{token_hash:t,type})}catch{}
    const verified=await centralIdentity(env,session?.access_token);
-   if(!verified)return response(401,invitePage('','This invitation is expired, already used, or not authorised for this workspace.'));
-   let updated=null;try{updated=await centralFetch(env,'/auth/v1/user',session.access_token,'PUT',{password:pw})}catch{}
-   if(updated?.id!==verified.id)return response(400,invitePage('','Password setup could not be completed. Please request a new invitation.'));
-   try{await centralFetch(env,'/auth/v1/logout?scope=global',session.access_token,'POST')}catch{}
-   const h=new Headers(headers);h.set('Location',base);h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
+   if(!verified)return response(401,view('','This link is expired, used, or not authorised for this workspace.'));
+   const h=new Headers(headers);h.set('Location',base+'/choose-password');h.set('Referrer-Policy','no-referrer');h.append('Set-Cookie',setupCookie(session.access_token,Math.min(600,Number(session.expires_in)||600)));h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
+  }
+  if(path===base+'/choose-password'&&centralConfigured(env)&&env.WORKSPACE_DB){
+   const setup=setupRead(req),verified=setup?await centralIdentity(env,setup):null;
+   if(!verified)return response(401,accountScreen(page,'Link expired','Please request another secure link to continue.','<a class="btn" href="'+base+'/forgot-password">Request a new link</a>'));
+   const form=(err='')=>accountScreen(page,'Choose your password','Your email address has been verified. Create your own password to access the workspace.','<p style="padding:12px;background:#f1f5ee;border-radius:8px"><strong>'+esc(verified.email)+'</strong></p>'+accountError(err)+'<form method="post" action="'+base+'/choose-password">'+passwordFields()+'<button type="submit">Save password &amp; continue</button></form>');
+   if(req.method==='GET')return response(200,form(),{'Referrer-Policy':'no-referrer'});
+   if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return response(403,'Invalid request origin');
+   if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,form('Too many attempts. Please try again later.'));
+   const f=await body(req),pw=f.get('new_password')||'';
+   if(!acceptablePassword(pw)||pw!==f.get('repeat_password'))return response(400,form('Choose a unique password of at least 8 characters and make sure both entries match.'));
+   let updated=null;try{updated=await centralFetch(env,'/auth/v1/user',setup,'PUT',{password:pw})}catch{}
+   if(updated?.id!==verified.id)return response(400,form('The password could not be saved. Try a different, longer password, or request a fresh link.'));
+   try{await centralFetch(env,'/auth/v1/logout?scope=global',setup,'POST')}catch{}
+   const h=new Headers(headers);h.set('Location',base+'?password-saved=1');h.append('Set-Cookie',setupCookie('',0));h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
   }
   if(portalMode==='agency'&&path===base+'/test-client-invite'){
    if(identity?.role!=='agency')return response(403,page('Owner sign-in required','<main class="login"><div class="loginbox"><h1>Sign in with your individual Promovo account</h1><p>For security, client invitations require the central owner login, not the shared management password.</p><a href="'+base+'">Return to management</a></div></main>'));
@@ -129,12 +190,8 @@ export default {async fetch(req,env){
    if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,view('Too many attempts. Please try later.'));
    let invite=null;try{invite=await centralFetch(env,'/functions/v1/'+'siteadmin-test-invite',access,'POST',{})}catch{}
    const t=invite?.token_hash;if(typeof t!=='string'||!/^(?:[a-f0-9]{56}|[a-f0-9]{64})$/i.test(t))return response(409,view('An invitation could not be generated. Check whether the test account has already been activated.'));
-   const link='https://www.autismassessmentsfarnham.co.uk/'+'siteadmin/accept-invite?token_hash='+encodeURIComponent(t);
-   let message='Delivery outcome uncertain. Check Brevo transactional logs before retrying.';
-   try{
-    const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.SITEADMIN_BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},body:JSON.stringify({sender:{email:'info@promovo.co.uk',name:'Promovo Creative Marketing'},to:[{email:'eva@promovo.co.uk',contactPixelTrackingConsent:false}],subject:'Test invitation – Farnham SiteAdmin client account',textContent:'Hi Pippa,\n\nCreate your individual client account password using this single-use invitation:\n'+link+'\n\nChoose at least 12 characters, then sign in using eva@promovo.co.uk. This is a client-only test. Keep this link private and use it promptly.\n\nBest wishes,\nPromovo Creative Marketing',tags:['siteadmin-test-invite']}),signal:AbortSignal.timeout(10000)});
-    const result=await r.json().catch(()=>({}));if(r.ok&&result.messageId)message='Brevo accepted the invitation email. Open the Eva inbox and follow the activation link.';else if(!r.ok&&r.status>=400&&r.status<500)message='Brevo rejected the invitation email. Check sender verification and API key permissions.';
-   }catch{}
+   const sent=await sendAccountEmail(env,'eva@promovo.co.uk','invite',t,'client');
+   const message=sent==='accepted'?'Brevo accepted the branded invitation. Check the Eva inbox.':sent==='rejected'?'Brevo rejected the invitation. Check sender verification and API key permissions.':'Delivery outcome uncertain. Check Brevo logs before retrying.';
    return response(200,view(message));
   }
   if(req.method==='GET'&&path===base+'/account')return identity?response(200,centralAccountPage(identity,page)):redirect(base);
@@ -148,7 +205,7 @@ export default {async fetch(req,env){
     let available=false;try{const r=await fetch(env.SITEADMIN_SUPABASE_URL+'/auth/v1/health',{headers:{apikey:env.SITEADMIN_SUPABASE_KEY,Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(5000)});available=r.ok}catch{}
     return response(available?200:503,signIn(available?'Authentication connection available. Sign in with your individual account.':'Authentication connection unavailable (reference AUTH-CONNECTION).'));
    }
-   return response(200,role?dashboard():signIn());
+   return response(200,role?dashboard():signIn(url.searchParams.get('password-saved')==='1'?'Your password has been saved. Sign in below with your email and new password.':''));
   }
   if(req.method==='POST'){
    if(req.headers.get('origin')!==url.origin)return response(403,signIn('Please reopen the portal directly in your browser and try again.'));
@@ -170,14 +227,14 @@ export default {async fetch(req,env){
     if(!identity||!env.WORKSPACE_DB)return redirect(base);
     if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,centralAccountPage(identity,page));
     const b=await body(req),current=b.get('current')||'',next=b.get('new_password')||'';
-    if(!current||current.length>256||next.length<12||next.length>128||next!==b.get('repeat_password'))return response(400,centralAccountPage(identity,page));
+    if(!current||current.length>256||!acceptablePassword(next)||next!==b.get('repeat_password'))return response(400,centralAccountPage(identity,page,'Check your current password and choose a unique new password of at least 8 characters. Both entries must match.'));
     const verified=await centralFetch(env,'/auth/v1/token?grant_type=password',null,'POST',{email:identity.email,password:current});
     const check=await centralIdentity(env,verified?.access_token);
-    if(check?.id!==identity.id)return response(401,centralAccountPage(identity,page));
+    if(check?.id!==identity.id)return response(401,centralAccountPage(identity,page,'Your current password could not be verified. Try again or request a reset link.'));
     const changed=await centralFetch(env,'/auth/v1/user',verified.access_token,'PUT',{password:next});
-    if(!changed?.id||changed.id!==identity.id)return response(400,centralAccountPage(identity,page));
+    if(!changed?.id||changed.id!==identity.id)return response(400,centralAccountPage(identity,page,'The new password could not be saved. Try a different, longer password.'));
     try{await centralFetch(env,'/auth/v1/logout?scope=global',verified.access_token,'POST')}catch{}
-    const h=new Headers(headers);h.set('Location',base);h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
+    const h=new Headers(headers);h.set('Location',base+'?password-saved=1');h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',setupCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
    }
    if(path===base+'/login'){
     if(!(env.WORKSPACE_DB?await wsLoginAllowed(req,env.WORKSPACE_DB,secret):limit(req)))return response(429,signIn('Too many sign-in attempts. Please try again later.'));
