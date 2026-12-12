@@ -111,7 +111,7 @@ async function refresh(e,id){
 }
 export default {
  async fetch(req,e){
-  const p=new URL(req.url).pathname;
+  const u=new URL(req.url);if(u.hostname!=='social-engine.internal')return json({error:'Not found'},404);const p=u.pathname;
   if(req.method==='GET'&&p==='/status'){
    const a=await accounts(e),h=await one(e.WORKSPACE_DB,"SELECT last_run FROM social_engine_health WHERE id='scheduler'");
    return json({...a,lastRun:h?.last_run||null});
