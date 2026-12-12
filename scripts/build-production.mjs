@@ -108,7 +108,7 @@ for(const dir of ['images/clinicians','images/why-choose','images/site']){
   await cp(join(dir,file),join(out,dir,file));
  }
 }
-await cp('SEO-PRODUCTION-ROBOTS.txt',join(out,'robots.txt'));
+await writeFile(join(out,'robots.txt'),(await readFile('SEO-PRODUCTION-ROBOTS.txt','utf8')).trimEnd()+'\nSitemap: '+canonical+'/blog/sitemap.xml\n');
 const redirectLines=[...routes.filter(route=>route!=='/').map(route=>route+' '+publicPath(route)+' 301'),...Object.entries(legacyTargets).flatMap(([from,to])=>[from+' '+publicPath(to)+' 301',publicPath(from)+' '+publicPath(to)+' 301'])];
 await writeFile(join(out,'_redirects'),redirectLines.join('\n')+'\n');
 // Prevent internal review notes from reaching any canonical page or browser-rendered route.
