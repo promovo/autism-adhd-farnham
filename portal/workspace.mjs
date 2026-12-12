@@ -468,7 +468,7 @@ function wsClinicCampaignHtml(r){
 }
 async function wsMarketingConnections(env,role){
  if(role!=='agency')return '<div class="card"><h3>Publishing & reporting</h3><p>Promovo manages publishing connections. Verified campaign results appear when available.</p></div>';
- return '<div class="card report-block"><h2>Publishing connections</h2><h3>Website articles</h3><p>Approved article publishing is available on the clinic website.</p>'+wsExternal(web+'blog/','Open public blog')+'<h3>Brevo marketing campaigns</h3><p>'+esc(wsClinicCampaignReady(env)?'Client credentials configured — verify sender and audience before creating a draft.':'Not connected. Add a separate clinic Brevo API key, verified sender ID and consent-reviewed list ID. The Promovo transactional key is deliberately excluded.')+'</p><p>Only drafts are created; actual sending requires a separate review in Brevo.</p><h3>Social media</h3><p>Farnham brand not connected. A separate client brand and authorised social profiles are required. Never use the Promovo brand for clinic posts.</p>'+wsExternal('https://app.metricool.com/','Open Metricool')+'</div>';
+ return '<div class="card report-block"><h2>Publishing connections</h2><h3>Website articles</h3><p>Approved article publishing is available on the clinic website.</p>'+wsExternal(web+'blog/','Open public blog')+'<h3>Brevo marketing campaigns</h3><p>'+esc(wsClinicCampaignReady(env)?'Client credentials configured — verify sender and audience before creating a draft.':'Not connected. Add a separate clinic Brevo API key, verified sender ID and consent-reviewed list ID. The Promovo transactional key is deliberately excluded.')+'</p><p>Only drafts are created; actual sending requires a separate review in Brevo.</p>'+wsSocialConnectHelp()+'</div>';
 }
 async function wsMarketingPublish(req,env,db,role,path,url){
  if(role!=='agency'||req.headers.get('origin')!==url.origin)return response(403,'Promovo access required');
@@ -511,16 +511,102 @@ async function wsMarketingPublish(req,env,db,role,path,url){
  return response(403,'Publishing action not available.');
 }
 
+
+async function wsSocialStatus(env){
+ if(!env.SOCIAL_ENGINE)return {facebook:null,instagram:null,configured:false,lastRun:null};
+ try{const r=await env.SOCIAL_ENGINE.fetch('https://social-engine.internal/status');return r.ok?await r.json():{facebook:null,instagram:null,configured:false,lastRun:null}}catch{return {facebook:null,instagram:null,configured:false,lastRun:null}}
+}
+function wsSocialHealthy(s){return !!s.lastRun&&Date.now()-Date.parse(s.lastRun)<20*60000}
+function wsSocialJobLocked(j){return j&&j.state!=='cancelled'}
+function wsSocialTime(value){
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return null;
+ const raw=Date.parse(value+'Z');if(!Number.isFinite(raw))return null;
+ const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const choices=[raw,raw-3600000].filter(t=>{const p=Object.fromEntries(fmt.formatToParts(new Date(t)).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute===value});
+ return choices.length===1?new Date(choices[0]).toISOString():null;
+}
+async function wsSocialStudio(db,env,role){
+ const status=await wsSocialStatus(env);let jobs=[];try{jobs=await wsRows(db,"SELECT j.id,j.content_id,j.network,j.account_name,j.due_at,j.state,j.detail,j.stats,j.checked_at,c.title FROM social_jobs j JOIN marketing_content c ON c.id=j.content_id ORDER BY j.due_at DESC LIMIT 100")}catch{}
+ const connected=(network,label)=>'<div class="card"><h3>'+label+'</h3>'+wsStatus(status[network]?'Verified connection':'Not connected')+'<p>'+esc(status[network]?.name||(network==='instagram'?'Professional Instagram account linked to authorised Facebook Page.':'Authorised business Page, not a personal profile.'))+'</p></div>';
+ const total=s=>jobs.filter(j=>j.state===s).length;
+ const metrics=wsGrid(wsMetric('Scheduled',total('queued')),wsMetric('Published',total('published')),wsMetric('Needs review',jobs.filter(j=>['blocked','uncertain','sending'].includes(j.state)).length));
+ const rows=jobs.length?'<div class="report-scroll"><table class="table"><thead><tr><th>Post</th><th>Destination</th><th>UK time</th><th>Status</th><th></th></tr></thead><tbody>'+jobs.map(j=>'<tr><td>'+esc(j.title)+'</td><td>'+esc(j.account_name)+' · '+esc(j.network)+'</td><td>'+esc(wsTime(j.due_at))+'</td><td>'+wsStatus(j.state)+'</td><td>'+wsLink(wsContentURL('social',j.content_id),'Open')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No posts scheduled yet.</p>';
+ return '<section class="card report-block"><div class="ws-kicker">Promovo Social Studio</div><h2>Social media planner</h2><p>Plan posts, review exact captions and approved images, and schedule publication directly to verified business accounts. No Metricool subscription is needed for this workflow.</p>'+metrics+'<div class="grid">'+connected('facebook','Facebook')+connected('instagram','Instagram')+'<div class="card"><h3>LinkedIn</h3><p>Connection planned — requires approved LinkedIn API access.</p></div><div class="card"><h3>Google Business Profile</h3><p>Connection planned — requires approved Google API access.</p></div></div><p class="muted">'+esc(wsSocialHealthy(status)?'Scheduler heartbeat verified: '+wsTime(status.lastRun):'Scheduler not yet verified; scheduling remains unavailable.')+'</p><div class="links">'+wsLink(wsContentURL('social')+'&new=1','Create a post',false)+wsLink(wsView('eva'),'Ask Eva for content ideas')+(role==='agency'?wsLink(wsView('settings'),'Manage connections'):'')+'</div></section><section class="card report-block"><h2>Scheduled & published posts</h2>'+rows+'</section>';
+}
+function wsSocialConnectHelp(){return '<h3>Social Studio — direct Meta connection</h3><p>Use the dedicated private worker <strong>promovo-social-farnham</strong>. Add the authorised clinic Page ID as SOCIAL_META_PAGE_ID and its Page access token as encrypted secret SOCIAL_META_PAGE_TOKEN. For Instagram, add the linked professional account ID as SOCIAL_META_IG_ID. Never use a personal profile token or another client’s Page. Meta developer approval and permissions are required.</p><p>'+wsExternal('https://developers.facebook.com/apps/','Meta developer apps')+' '+wsExternal('https://dash.cloudflare.com/','Cloudflare Workers')+' '+wsLink(wsView('social'),'Verify social connection')+'</p>'}
+async function wsSocialDetail(db,r,role,env,visibleDraft){
+ const job=await wsOne(db,'SELECT * FROM social_jobs WHERE content_id=?',[r.id]),asset=await wsOne(db,'SELECT asset_id FROM social_creatives WHERE content_id=?',[r.id]);
+ const agency=role==='agency',hidden='<input type="hidden" name="id" value="'+esc(r.id)+'"><input type="hidden" name="revision" value="'+r.revision+'">';
+ let h='<div class="card report-block"><h2>Social creative</h2><p class="muted">Exact caption and image are approved together. Instagram requires a JPEG image.</p>'+(visibleDraft&&asset?.asset_id?'<img src="'+base+'/social-creative/'+esc(r.id)+'" alt="Creative for review" style="max-width:100%;max-height:420px;border-radius:8px">':'<p>No image available to review.</p>');
+ if(agency&&!wsSocialJobLocked(job)&&!['Published','Cancelled'].includes(r.status))h+='<form method="post" enctype="multipart/form-data" action="'+base+'/social-asset">'+hidden+'<label>Upload approved business JPEG (maximum 750 KB)</label><input type="file" accept="image/jpeg" name="image" required><label><input type="checkbox" name="confirm" value="yes" required style="width:auto"> I confirm the image is cleared for public marketing, contains no private patient information and has no sensitive embedded metadata.</label><button>Save image &amp; return to draft</button></form>';
+ h+='</div>';
+ if(job&&job.state!=='cancelled'){
+  let s={};try{s=JSON.parse(job.stats||'{}')}catch{}
+  h+='<div class="card report-block"><h2>Publication schedule</h2><p>'+wsStatus(job.state)+' · '+esc(job.account_name)+' · '+esc(wsTime(job.due_at))+'</p><p>'+esc(job.detail||'')+'</p>';
+  if(job.state==='published')h+=wsGrid(...[['Likes','likes'],['Comments','comments'],['Shares','shares']].map(([l,k])=>wsMetric(l,s[k]??'—','Provider aggregate')))+'<p class="muted">'+esc(job.checked_at?'Last checked '+wsTime(job.checked_at):'Analytics not yet refreshed')+'</p>';
+  if(agency&&['queued','published'].includes(job.state))h+='<form method="post" action="'+base+'/social-schedule">'+hidden+'<input type="hidden" name="action" value="'+(job.state==='queued'?'cancel':'refresh')+'"><label><input type="checkbox" name="confirm" value="yes" required style="width:auto"> '+(job.state==='queued'?'Cancel this scheduled post.':'Refresh aggregate performance data.')+'</label><button>'+ (job.state==='queued'?'Cancel schedule':'Refresh results')+'</button></form>';
+  return h+'</div>';
+ }
+ if(agency&&r.status==='Approved'){
+  const s=await wsSocialStatus(env),network=r.platform.toLowerCase(),a=s[network],valid=['facebook','instagram'].includes(network)&&a&&wsSocialHealthy(s)&&(network!=='instagram'||asset?.asset_id)&&r.draft.length<=(network==='instagram'?2200:3500);
+  h+='<div class="card report-block"><h2>Schedule approved post</h2><p>'+esc(valid?'Destination: '+a.name+' · '+network:'Before scheduling, verify the account, select Facebook or Instagram in the draft, obtain approval, and attach a JPEG for Instagram.')+'</p>'+(valid?'<form method="post" action="'+base+'/social-schedule">'+hidden+'<input type="hidden" name="action" value="queue"><input type="hidden" name="account" value="'+esc(a.id)+'"><label>Publication date and time (UK local time)</label><input type="datetime-local" name="due" required><label><input type="checkbox" name="confirm" value="yes" required style="width:auto"> Publish this exact approved caption and image to '+esc(a.name)+' at the chosen time.</label><button>Schedule post</button></form>':'')+'</div>';
+ }
+ return h;
+}
+async function wsSocialAssetPost(req,env,db,role,url){
+ if(role!=='agency'||req.headers.get('origin')!==url.origin)return response(403,'Promovo access required');
+ let f;try{f=await wsForm(req)}catch{return response(400,'Invalid upload');}
+ const id=wsText(f,'id',40),rev=Number(wsText(f,'revision',15)),file=f.get('image');
+ if(wsText(f,'confirm',10)!=='yes'||!/^MKT-[A-F0-9]{16}$/.test(id)||!Number.isSafeInteger(rev)||!file||typeof file.arrayBuffer!=='function'||file.size>750000||file.size<10||file.type!=='image/jpeg')return response(400,'Select a JPEG under 750 KB and confirm public-use permission.');
+ const bytes=await file.arrayBuffer();if(wsMime(bytes)!=='image/jpeg')return response(400,'Invalid JPEG image.');
+ const asset=hex(crypto.getRandomValues(new Uint8Array(24))),now=new Date().toISOString();
+ const result=await db.batch([
+ db.prepare("INSERT INTO social_assets(id,content_id,bytes,created_at) SELECT ?,id,?,? FROM marketing_content WHERE id=? AND channel='social' AND revision=? AND status NOT IN ('Published','Cancelled') AND NOT EXISTS(SELECT 1 FROM social_jobs WHERE content_id=? AND state<>'cancelled')").bind(asset,bytes,now,id,rev,id),
+ db.prepare("UPDATE marketing_content SET status='Draft',revision=revision+1,updated_at=? WHERE id=? AND revision=? AND EXISTS(SELECT 1 FROM social_assets WHERE id=? AND content_id=?)").bind(now,id,rev,asset,id),
+ db.prepare("INSERT INTO social_creatives(content_id,asset_id) SELECT ?,? WHERE changes()=1 ON CONFLICT(content_id) DO UPDATE SET asset_id=excluded.asset_id").bind(id,asset),
+ db.prepare("INSERT INTO marketing_content_events(content_id,actor,kind,note,created_at) SELECT ?,'Promovo','Private draft saved','Creative updated; fresh approval required',? WHERE changes()=1").bind(id,now)
+ ]);
+ if(result[0].meta?.changes!==1||result[1].meta?.changes!==1)return response(409,'Content changed or is locked for publication.');
+ return redirect(wsContentURL('social',id));
+}
+async function wsSocialSchedulePost(req,env,db,role,url){
+ if(role!=='agency'||req.headers.get('origin')!==url.origin)return response(403,'Promovo access required');
+ const f=await wsForm(req),id=wsText(f,'id',40),rev=Number(wsText(f,'revision',15)),action=wsText(f,'action',15),now=new Date().toISOString();
+ if(wsText(f,'confirm',10)!=='yes'||!/^MKT-[A-F0-9]{16}$/.test(id)||!Number.isSafeInteger(rev))return response(400,'Confirmation and current revision required.');
+ const r=await wsOne(db,"SELECT * FROM marketing_content WHERE id=? AND channel='social'",[id]);if(!r||r.revision!==rev)return response(409,'Content changed. Reload.');
+ const job=await wsOne(db,'SELECT * FROM social_jobs WHERE content_id=?',[id]);
+ if(action==='cancel'&&job?.state==='queued'){
+  const x=await db.batch([db.prepare("UPDATE social_jobs SET state='cancelled',detail='Cancelled by Promovo',updated_at=? WHERE id=? AND state='queued'").bind(now,job.id),db.prepare("INSERT INTO marketing_content_events(content_id,actor,kind,note,created_at) SELECT ?,'Promovo','Schedule cancelled','',? WHERE changes()=1").bind(id,now)]);
+  return x[0].meta?.changes===1?redirect(wsContentURL('social',id)):response(409,'Publication already started.');
+ }
+ if(action==='refresh'&&job?.state==='published'&&env.SOCIAL_ENGINE){
+  const x=await env.SOCIAL_ENGINE.fetch('https://social-engine.internal/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:job.id})});
+  return x.ok?redirect(wsContentURL('social',id)):response(503,'Provider report unavailable; existing report retained.');
+ }
+ if(action!=='queue'||r.status!=='Approved'||!r.draft||wsSocialJobLocked(job))return response(409,'Only approved, unscheduled content can be scheduled.');
+ const network=r.platform.toLowerCase(),due=wsSocialTime(wsText(f,'due',20)),s=await wsSocialStatus(env),a=s[network],asset=await wsOne(db,'SELECT asset_id FROM social_creatives WHERE content_id=?',[id]);
+ if(!['facebook','instagram'].includes(network)||!a||a.id!==wsText(f,'account',40)||!wsSocialHealthy(s)||network==='instagram'&&(!asset?.asset_id||r.draft.length>2200))return response(409,'Verified destination, approved format and active scheduler required.');
+ if(!due||Date.parse(due)<Date.now()+300000||Date.parse(due)>Date.now()+90*86400000)return response(400,'Choose an unambiguous UK date/time 5 minutes to 90 days in the future.');
+ const jid='SOC-'+hex(crypto.getRandomValues(new Uint8Array(8))).toUpperCase();
+ const out=await db.batch([
+ db.prepare("INSERT INTO social_jobs(id,content_id,revision,network,account_id,account_name,caption,asset_id,due_at,state,created_at,updated_at) SELECT ?,id,revision,?,?,?,draft,?,?,'queued',?,? FROM marketing_content WHERE id=? AND revision=? AND status='Approved' AND channel='social' AND COALESCE((SELECT asset_id FROM social_creatives WHERE content_id=?),'')=COALESCE(?,'') ON CONFLICT(content_id) DO UPDATE SET id=excluded.id,revision=excluded.revision,network=excluded.network,account_id=excluded.account_id,account_name=excluded.account_name,caption=excluded.caption,asset_id=excluded.asset_id,due_at=excluded.due_at,state='queued',provider_id='',detail='',stats='{}',checked_at='',created_at=excluded.created_at,updated_at=excluded.updated_at WHERE social_jobs.state='cancelled'").bind(jid,network,a.id,a.name,asset?.asset_id||null,due,now,now,id,rev,id,asset?.asset_id||null),
+ db.prepare("INSERT INTO marketing_content_events(content_id,actor,kind,note,created_at) SELECT ?,'Promovo','Social post scheduled',?,? WHERE changes()=1").bind(id,a.name+' · '+due,now)
+ ]);
+ if(out[0].meta?.changes!==1)return response(409,'Content or schedule changed; reload.');
+ return redirect(wsContentURL('social',id));
+}
+
 async function wsContentDetail(db,r,role,env){
  const agency=role==='agency',channel=wsContentChannel(r.channel),events=await wsRows(db,'SELECT actor,kind,note,created_at FROM marketing_content_events WHERE content_id=? ORDER BY id DESC LIMIT 100',[r.id]);
  const hidden='<input type="hidden" name="id" value="'+esc(r.id)+'"><input type="hidden" name="revision" value="'+r.revision+'">';
  const form=(action,body)=>'<form method="post" action="'+base+'/marketing-update">'+hidden+'<input type="hidden" name="action" value="'+action+'">'+body+'</form>';
  const visibleDraft=agency||['Awaiting approval','Changes requested','Approved','Published'].includes(r.status);
  const campaign=['newsletter','email'].includes(r.channel)?await wsOne(db,'SELECT * FROM marketing_campaign_links WHERE content_id=?',[r.id]):null;
+ const socialJob=r.channel==='social'?await wsOne(db,'SELECT * FROM social_jobs WHERE content_id=?',[r.id]):null;
  const pubForm=(action,body)=>'<form method="post" action="'+base+'/marketing-publish">'+hidden+'<input type="hidden" name="action" value="'+action+'">'+body+'</form>';
  let h='<div class="card report-block"><div class="ws-kicker">'+esc(channel[1])+' · '+esc(r.id)+'</div><h2>'+esc(r.title)+'</h2><p>'+wsStatus(r.status)+' · Revision '+r.revision+'</p><p class="muted">Requested date: '+esc(r.target_date||'Not set')+' · '+esc(r.platform||'Format to be agreed')+'</p><h3>Original brief</h3><p style="white-space:pre-wrap">'+esc(r.brief)+'</p>'+(visibleDraft&&r.draft?'<h3>Content preview</h3><div style="white-space:pre-wrap;overflow-wrap:anywhere;padding:22px;background:#f5f8f3;border:1px solid #dce5d8;border-radius:10px">'+esc(r.draft)+'</div>':'<p class="muted">A draft will appear when Promovo shares it for review.</p>')+'</div>';
- if(agency&&!campaign&&!['Published','Cancelled'].includes(r.status)){
-  h+='<div class="card report-block"><h2>Prepare content</h2><p>Save privately or explicitly share the exact revision with the client for approval. Editing an approved revision requires fresh approval.</p>'+form('draft','<label for="mc_draft">Draft copy / creative brief</label><textarea id="mc_draft" name="draft" rows="12" maxlength="3500" required>'+esc(r.draft)+'</textarea><label for="mc_plan">Proposed publication date</label><input id="mc_plan" type="date" name="target_date" value="'+esc(r.target_date)+'"><label for="mc_format">Platform</label><input id="mc_format" name="platform" maxlength="100" value="'+esc(r.platform)+'"><label><input type="checkbox" name="confirm" value="yes" required style="width:auto"> I have checked the content for privacy, accuracy and suitability.</label><button name="share" value="no">Save private draft</button> <button name="share" value="yes">Share for client approval</button>')+'</div>';
+ if(agency&&!campaign&&!wsSocialJobLocked(socialJob)&&!['Published','Cancelled'].includes(r.status)){
+  h+='<div class="card report-block"><h2>Prepare content</h2><p>Save privately or explicitly share the exact revision with the client for approval. Editing an approved revision requires fresh approval.</p>'+form('draft','<label for="mc_draft">Draft copy / creative brief</label><textarea id="mc_draft" name="draft" rows="12" maxlength="3500" required>'+esc(r.draft)+'</textarea><label for="mc_plan">Proposed publication date</label><input id="mc_plan" type="date" name="target_date" value="'+esc(r.target_date)+'"><label for="mc_format">Platform</label>'+(r.channel==='social'?wsSelect('platform',[['','Choose a network'],['Facebook','Facebook'],['Instagram','Instagram'],['LinkedIn','LinkedIn (manual)'],['Google Business Profile','Google Business Profile (manual)']],r.platform):'<input id="mc_format" name="platform" maxlength="100" value="'+esc(r.platform)+'">')+'<label><input type="checkbox" name="confirm" value="yes" required style="width:auto"> I have checked the content for privacy, accuracy and suitability.</label><button name="share" value="no">Save private draft</button> <button name="share" value="yes">Share for client approval</button>')+'</div>';
   if(r.status==='Approved')h+='<div class="card report-block"><h2>Record completed publication</h2><p>Use only after the approved content has actually been published or sent through the appropriate platform. This does not publish it.</p>'+form('published','<label>Public URL (optional)</label><input name="publication_url" type="url" maxlength="500"><label>Publication evidence or campaign reference</label><textarea name="evidence" maxlength="400" required rows="3"></textarea><label><input type="checkbox" name="confirm" value="yes" required style="width:auto"> I verified actual publication or sending of the approved revision.</label><button>Record publication</button>')+'</div>';
   h+='<div class="card report-block">'+form('cancel','<label><input type="checkbox" name="confirm" value="yes" style="width:auto" required> Cancel this content item (no publication).</label><button class="btn alt">Cancel item</button>')+'</div>';
  }
@@ -531,7 +617,7 @@ async function wsContentDetail(db,r,role,env){
   if(campaign){let stats={};try{stats=JSON.parse(campaign.stats)}catch{}h+='<div class="card report-block"><h2>Campaign delivery</h2><p>'+esc(campaign.status)+' · Last checked '+esc(wsTime(campaign.checked_at))+'</p>'+wsGrid(...[['Sent','sent'],['Delivered','delivered'],['Clicks','uniqueClicks'],['Unsubscribed','unsubscriptions']].map(([label,k])=>wsMetric(label,stats[k]??'—','Brevo reported totals')))+(agency&&campaign.provider_id?pubForm('brevo-refresh','<input type="hidden" name="confirm" value="yes"><button>Refresh aggregate campaign report</button>')+' '+wsExternal('https://app.brevo.com/','Review and send in Brevo'):'')+'<p class="muted">Campaign revisions are locked after export to avoid duplicate or outdated sends. No contact-level data is imported.</p></div>';}
   else if(agency&&r.status==='Approved')h+='<div class="card report-block"><h2>Prepare Brevo campaign</h2><p>'+esc(wsClinicCampaignReady(env)?'Create an unsent draft for the configured clinic audience. Verify the list, consent, content, tracking settings and sender before sending in Brevo.':'Connect a separate clinic Brevo account in Connections & settings first.')+'</p>'+(wsClinicCampaignReady(env)?pubForm('brevo-draft','<label><input type="checkbox" name="confirm" value="yes" required style="width:auto"> I verified the clinic sender, authorised opt-in audience and approved content. Create a draft only.</label><button>Create Brevo draft</button>'):'')+'</div>';
  }
- if(r.channel==='social'&&r.status==='Approved'&&agency)h+='<div class="card report-block"><h2>Social scheduling handoff</h2><p>Copy the approved content into the authorised Farnham brand. No Farnham account is currently connected.</p><textarea readonly rows="7">'+esc(r.draft)+'</textarea>'+wsExternal('https://app.metricool.com/','Open social planner')+'</div>';
+ if(r.channel==='social')h+=await wsSocialDetail(db,r,role,env,visibleDraft);
  if(r.status==='Published')h+='<div class="card report-block"><h2>Publication record</h2><p>'+esc(r.publication_evidence)+'</p>'+(r.publication_url?wsExternal(r.publication_url,'View published content'):'')+'</div>';
  h+='<div class="card report-block"><h2>Activity & feedback</h2>'+events.filter(e=>agency||e.kind!=='Private draft saved').map(e=>'<div style="padding:12px 0;border-bottom:1px solid #dee5d8"><strong>'+esc(e.kind)+'</strong><p class="muted">'+esc(e.actor)+' · '+esc(wsTime(e.created_at))+'</p>'+(e.note?'<p style="white-space:pre-wrap">'+esc(e.note)+'</p>':'')+'</div>').join('')+'</div>'+wsLink(wsContentURL(r.channel),'Back to '+channel[1]);
  return h+wsContentSafety;
@@ -545,6 +631,7 @@ async function wsMarketingWorkspace(db,view,p,role,env){
  if(view==='calendar'){const scheduled=rows.filter(r=>r.target_date&&r.status!=='Cancelled').sort((a,b)=>a.target_date.localeCompare(b.target_date));return '<div class="hero"><h2>Content calendar</h2><p>All planned dates across newsletters, blogs, email and social media. Dates are proposed, not automatic scheduling commitments.</p></div><div class="card report-block"><h2>Planned content</h2>'+wsContentTable(scheduled)+'</div><div class="card report-block"><h2>Not yet scheduled</h2>'+wsContentTable(rows.filter(r=>!r.target_date&&r.status!=='Cancelled'))+'</div>'+wsContentSafety}
  const filtered=rows.filter(r=>r.channel===view),status=wsContentStatuses.includes(p.get('status'))?p.get('status'):'';
  let h='<div class="hero"><div class="eyebrow">Digital marketing</div><h2>'+esc(channel[1])+'</h2><p>'+esc(channel[3])+'</p><div class="links">'+wsLink(wsContentURL(view)+'&new=1','Request new content',false)+wsLink(wsView('calendar'),'Content calendar')+wsLink(wsView('recommendations','&category='+channel[2]),'Explore services')+'</div></div>';
+ if(view==='social')h=await wsSocialStudio(db,env,role)+h;
  if(p.get('new')==='1')h+=wsContentRequestForm(channel);
  h+='<div class="card report-block"><h2>Content library</h2><form class="ws-date" method="get" action="'+base+'"><input type="hidden" name="view" value="'+view+'"><div><label for="status">Status</label>'+wsSelect('status',[['','All statuses'],...wsContentStatuses.map(x=>[x,x])],status)+'</div><button>Filter</button></form>'+wsContentTable(filtered.filter(r=>!status||r.status===status))+'</div><div class="card report-block"><h2>How Promovo can help</h2><p>'+esc(channel[4])+'</p>'+(role==='client'?wsLink(wsView('quotes','&new=1&service_category='+channel[2]+'&service_title='+encodeURIComponent(channel[1])),'Request a tailored quote',false):wsLink(wsView('quotes'),'Prepare quote'))+'<p class="muted">No live campaign statistics or publishing integration is connected here yet. Performance will be shown when verified reporting is available.</p></div>'+wsContentSafety;
  return h;
@@ -565,10 +652,12 @@ async function wsMarketingPost(req,env,db,role,path,url){
  if(!/^MKT-[A-F0-9]{16}$/.test(id)||!Number.isSafeInteger(rev)||rev<1)return response(400,'Invalid content reference.');
  const r=await wsOne(db,'SELECT * FROM marketing_content WHERE id=?',[id]);if(!r)return response(404,'Content not found.');
  if(['newsletter','email'].includes(r.channel)&&await wsOne(db,'SELECT * FROM marketing_campaign_links WHERE content_id=?',[id]))return response(409,'Campaign exported. Reconcile the existing campaign before editing.');
+ if(r.channel==='social'&&wsSocialJobLocked(await wsOne(db,'SELECT * FROM social_jobs WHERE content_id=?',[id])))return response(409,'Scheduled social content is locked. Cancel the schedule before editing.');
  if(r.revision!==rev)return response(409,'Content has changed. Reload before taking action.');
  let status,kind,note='',draft=r.draft,platform=r.platform,target=r.target_date,publishedURL=r.publication_url,evidence=r.publication_evidence;
  if(action==='draft'&&role==='agency'&&!['Published','Cancelled'].includes(r.status)){
   draft=wsText(f,'draft',3500);platform=wsText(f,'platform',100);target=date;if(!draft||!validDate)return response(400,'Enter draft copy and a valid date.');
+  if(r.channel==='social'&&(!['Facebook','Instagram','LinkedIn','Google Business Profile'].includes(platform)||platform==='Instagram'&&draft.length>2200))return response(400,'Choose a social network and valid caption (Instagram maximum 2,200 characters).');
   status=wsText(f,'share',4)==='yes'?'Awaiting approval':'Draft';kind=status==='Draft'?'Private draft saved':'Shared for approval';
  }else if(action==='review'&&role==='client'&&r.status==='Awaiting approval'){
   const d=wsText(f,'decision',10);note=wsText(f,'feedback',1500);
@@ -579,7 +668,7 @@ async function wsMarketingPost(req,env,db,role,path,url){
   status='Published';kind='Publication verified';note='Approved revision '+rev;
  }else if(action==='cancel'&&role==='agency'&&!['Published','Cancelled'].includes(r.status)){status='Cancelled';kind='Content cancelled'}
  else return response(403,'This action is not available.');
- const result=await db.batch([db.prepare('UPDATE marketing_content SET status=?,draft=?,platform=?,target_date=?,publication_url=?,publication_evidence=?,revision=revision+1,updated_at=? WHERE id=? AND revision=? AND status=?').bind(status,draft,platform,target,publishedURL,evidence,now,id,rev,r.status),db.prepare('INSERT INTO marketing_content_events(content_id,actor,kind,note,created_at) SELECT ?,?,?,?,? WHERE changes()=1').bind(id,role==='agency'?'Promovo':'Client',kind,note,now)]);
+ const result=await db.batch([db.prepare('UPDATE marketing_content SET status=?,draft=?,platform=?,target_date=?,publication_url=?,publication_evidence=?,revision=revision+1,updated_at=? WHERE id=? AND revision=? AND status=?'+(r.channel==='social'?" AND NOT EXISTS(SELECT 1 FROM social_jobs WHERE content_id=marketing_content.id AND state<>'cancelled')":"")).bind(status,draft,platform,target,publishedURL,evidence,now,id,rev,r.status),db.prepare('INSERT INTO marketing_content_events(content_id,actor,kind,note,created_at) SELECT ?,?,?,?,? WHERE changes()=1').bind(id,role==='agency'?'Promovo':'Client',kind,note,now)]);
  if(result[0].meta?.changes!==1)return response(409,'Content has changed. Reload before taking action.');
  return redirect(wsContentURL(r.channel,id));
 }
@@ -700,6 +789,13 @@ async function wsHandle(req,env,report,projectUrl,page,role='client'){
   const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[a.mime];if(!ext)return response(404,'Attachment unavailable');
   return new Response(new Uint8Array(a.bytes),{headers:{...headers,'Content-Type':a.mime,'Content-Disposition':'attachment; filename="'+id+'.'+ext+'"'}});
  }
+ if(req.method==='GET'&&path.startsWith(base+'/social-creative/')){
+  const id=path.slice((base+'/social-creative/').length);if(!/^MKT-[A-F0-9]{16}$/.test(id))return response(404,'Not found');
+  const a=await wsOne(db,"SELECT a.bytes FROM social_creatives s JOIN social_assets a ON a.id=s.asset_id AND a.content_id=s.content_id JOIN marketing_content c ON c.id=s.content_id WHERE c.id=? AND c.channel='social' AND (?='agency' OR c.status IN ('Awaiting approval','Changes requested','Approved','Published'))",[id,role]);
+  return a?.bytes?new Response(new Uint8Array(a.bytes),{headers:{...headers,'Content-Type':'image/jpeg'}}):response(404,'Not found');
+ }
+ if(req.method==='POST'&&path===base+'/social-asset')return wsSocialAssetPost(req,env,db,role,url);
+ if(req.method==='POST'&&path===base+'/social-schedule')return wsSocialSchedulePost(req,env,db,role,url);
  if(req.method==='POST'&&path===base+'/marketing-publish')return wsMarketingPublish(req,env,db,role,path,url);
  if(req.method==='POST'&&[base+'/marketing-request',base+'/marketing-update'].includes(path))return wsMarketingPost(req,env,db,role,path,url);
  if(path===base+'/brevo-test'&&req.method==='POST'){
