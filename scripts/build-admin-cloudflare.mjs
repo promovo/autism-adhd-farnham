@@ -147,6 +147,21 @@ if(mainSite){
  const calendarView=await get('/siteadmin?view=calendar',marketingEnv,{cookie});assert((await calendarView.text()).includes('Synthetic article'));
  assert.equal((await syntheticPost('/siteadmin/marketing-request',{channel:'blog',title:'Blocked',brief:'Blocked',confirm:'yes'},marketingEnv,{cookie,origin:'https://example.com'})).status,403);
  console.log('Marketing workflow checks: channel navigation, private drafts, revisions, review, stale decisions, publication evidence, role separation and calendar passed.');
+
+ const blogSource=await readFile('functions/blog/[[path]].js','utf8');
+ const {onRequest:publicBlog}=await import('data:text/javascript;base64,'+Buffer.from(blogSource).toString('base64'));
+ const publishedFixture={slug:'synthetic-article',title:'Synthetic <script>title</script>',description:'Synthetic description',body:'Approved paragraph.\n\n<script>alert(1)</script>',published_at:'2026-12-12T12:00:00Z'};
+ let publicActive=false;
+ const blogDb={prepare(sql){assert(sql.includes('FROM published_articles')&&sql.includes('active=1'));return {slug:null,bind(slug){this.slug=slug;return this},async all(){return {results:publicActive?[publishedFixture]:[]}},async first(){return publicActive&&this.slug===publishedFixture.slug?publishedFixture:null}}}};
+ const blogGet=path=>publicBlog({request:new Request(origin+path),env:{WORKSPACE_DB:blogDb}});
+ const emptyBlog=await blogGet('/blog/');assert.equal(emptyBlog.status,200);assert((await emptyBlog.text()).includes('noindex,follow'));
+ assert.equal((await blogGet('/blog/synthetic-article/')).status,404);
+ publicActive=true;const publicArticle=await blogGet('/blog/synthetic-article/');assert.equal(publicArticle.status,200);const articleHtml=await publicArticle.text();assert(articleHtml.includes('Approved paragraph.')&&articleHtml.includes('&lt;script&gt;')&&!articleHtml.includes('<script>alert(1)</script>'));
+ const articleSitemap=await blogGet('/blog/sitemap.xml');assert((await articleSitemap.text()).includes('/blog/synthetic-article/'));
+ publicActive=false;assert.equal((await blogGet('/blog/synthetic-article/')).status,404);
+ assert.equal((await syntheticPost('/siteadmin/marketing-publish',{id:marketingId,revision:'7',action:'blog-publish',confirm:'yes'},marketingEnv,{cookie})).status,403);
+ console.log('Public blog checks: private drafts unavailable, only published snapshot served, escaped content, sitemap and withdrawal verified.');
+
  const mockRow={id:'FAR-AAAAAAAAAAAAAAAA',created_at:'2026-01-01T00:00:00.000Z',updated_at:'2026-01-01T00:00:00.000Z',status:'Awaiting approval',review_version:1,review_url:'https://www.autismassessmentsfarnham.co.uk/',review_note:'Synthetic test',approved_at:'',subject:'Synthetic test',page:'/',details:'Synthetic',category:'SEO',priority:'Normal'};
  const roleMock={prepare(sql){return {bind(){return this},async all(){return {results:[]}},async first(){return sql.startsWith('SELECT * FROM requests')?mockRow:null}}},async batch(){return [{meta:{changes:1}},{meta:{changes:1}}]}};
  const roleEnv={...agencyConfig,WORKSPACE_DB:roleMock};
