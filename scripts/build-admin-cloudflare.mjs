@@ -120,6 +120,33 @@ if(mainSite){
 
  const agencyHome=await get('/promovo-admin',agencyConfig,{cookie:agencyCookie});assert.equal(agencyHome.status,200);assert((await agencyHome.text()).includes('Signed in as Promovo management'));
  const clientHome=await get('/siteadmin',agencyConfig,{cookie});assert((await clientHome.text()).includes('Signed in as Client'));
+
+ // Marketing content flow: client request, agency draft, client review, stale revision and verified publication.
+ let marketingItem=null,marketingEvents=[];
+ const marketingDb={prepare(sql){return {sql,args:[],bind(...args){this.args=args;return this},async all(){if(sql.includes('FROM marketing_content_events'))return {results:marketingEvents};if(sql.includes('FROM marketing_content'))return {results:marketingItem?[marketingItem]:[]};return {results:[]}},async first(){if(sql.includes('FROM marketing_content WHERE'))return marketingItem&&marketingItem.id===this.args[0]?marketingItem:null;return sql.includes('COUNT(*)')?{total:0,open:0,done:0}:null}}},async batch(stmts){const st=stmts[0],a=st.args;let changed=1;
+  if(st.sql.startsWith('INSERT INTO marketing_content(')){marketingItem={id:a[0],channel:a[1],title:a[2],brief:a[3],platform:a[4],target_date:a[5],status:'Requested',revision:1,created_at:a[6],updated_at:a[7],draft:'',publication_url:'',publication_evidence:''};}
+  else if(st.sql.startsWith('UPDATE marketing_content SET')){if(marketingItem.id!==a[7]||marketingItem.revision!==a[8]||marketingItem.status!==a[9])changed=0;else Object.assign(marketingItem,{status:a[0],draft:a[1],platform:a[2],target_date:a[3],publication_url:a[4],publication_evidence:a[5],updated_at:a[6],revision:marketingItem.revision+1});}
+  if(changed){const e=stmts[1].args;marketingEvents.unshift({actor:e[1],kind:e.length===3?'Content requested':e[2],note:e.length===3?'':e[3],created_at:e[e.length-1]});}return [{meta:{changes:changed}},{meta:{changes:changed}}]}};
+ const marketingEnv={...agencyConfig,WORKSPACE_DB:marketingDb};
+ const marketingHome=await get('/siteadmin?view=marketing',marketingEnv,{cookie});assert.equal(marketingHome.status,200);const marketingHtml=await marketingHome.text();assert(marketingHtml.includes('Your digital marketing workspace')&&marketingHtml.includes('Newsletters')&&marketingHtml.includes('Blog &amp; articles')&&marketingHtml.includes('Email marketing')&&marketingHtml.includes('Social media')&&marketingHtml.includes('Content calendar'));
+ const createMarketing=await syntheticPost('/siteadmin/marketing-request',{channel:'blog',title:'Synthetic article',brief:'Business content only',platform:'Website',target_date:'2027-01-12',confirm:'yes'},marketingEnv,{cookie});assert.equal(createMarketing.status,303);assert.equal(marketingItem.status,'Requested');
+ const marketingId=marketingItem.id;
+ const postMarketing=(which,action,revision,fields={})=>syntheticPost(which+'/marketing-update',{id:marketingId,action,revision:String(revision),confirm:'yes',...fields},marketingEnv,{cookie:which==='/promovo-admin'?agencyCookie:cookie});
+ assert.equal((await postMarketing('/siteadmin','draft',1,{draft:'Forbidden',share:'yes'})).status,403);
+ assert.equal((await postMarketing('/promovo-admin','draft',1,{draft:'Private synthetic draft',share:'no',platform:'Website',target_date:'2027-01-12'})).status,303);
+ const privateView=await get('/siteadmin?view=blog&item='+marketingId,marketingEnv,{cookie});assert(!(await privateView.text()).includes('Private synthetic draft'));
+ assert.equal((await postMarketing('/promovo-admin','draft',2,{draft:'Public review synthetic draft',share:'yes',platform:'Website',target_date:'2027-01-12'})).status,303);
+ const reviewView=await get('/siteadmin?view=blog&item='+marketingId,marketingEnv,{cookie});assert((await reviewView.text()).includes('Approve content'));
+ assert.equal((await postMarketing('/siteadmin','review',2,{decision:'approve'})).status,409);
+ assert.equal((await postMarketing('/siteadmin','review',3,{decision:'changes',feedback:'Please revise'})).status,303);
+ assert.equal((await postMarketing('/promovo-admin','draft',4,{draft:'Final synthetic draft',share:'yes',platform:'Website',target_date:'2027-01-12'})).status,303);
+ assert.equal((await postMarketing('/siteadmin','review',5,{decision:'approve'})).status,303);
+ assert.equal((await postMarketing('/siteadmin','published',6,{evidence:'Synthetic'})).status,403);
+ assert.equal((await postMarketing('/promovo-admin','published',6,{evidence:'Verified synthetic publication',publication_url:'https://example.com/article'})).status,303);
+ assert.equal(marketingItem.status,'Published');
+ const calendarView=await get('/siteadmin?view=calendar',marketingEnv,{cookie});assert((await calendarView.text()).includes('Synthetic article'));
+ assert.equal((await syntheticPost('/siteadmin/marketing-request',{channel:'blog',title:'Blocked',brief:'Blocked',confirm:'yes'},marketingEnv,{cookie,origin:'https://example.com'})).status,403);
+ console.log('Marketing workflow checks: channel navigation, private drafts, revisions, review, stale decisions, publication evidence, role separation and calendar passed.');
  const mockRow={id:'FAR-AAAAAAAAAAAAAAAA',created_at:'2026-01-01T00:00:00.000Z',updated_at:'2026-01-01T00:00:00.000Z',status:'Awaiting approval',review_version:1,review_url:'https://www.autismassessmentsfarnham.co.uk/',review_note:'Synthetic test',approved_at:'',subject:'Synthetic test',page:'/',details:'Synthetic',category:'SEO',priority:'Normal'};
  const roleMock={prepare(sql){return {bind(){return this},async all(){return {results:[]}},async first(){return sql.startsWith('SELECT * FROM requests')?mockRow:null}}},async batch(){return [{meta:{changes:1}},{meta:{changes:1}}]}};
  const roleEnv={...agencyConfig,WORKSPACE_DB:roleMock};
