@@ -71,7 +71,7 @@ async function centralIdentity(env,access){
  }catch{return null}
 }
 
-const accountPrivacy=web+'privacy-policy/';
+const accountPrivacy=web+(portalMode==='agency'?'promovo-admin':'site'+'admin')+'/account-privacy';
 const accountSupport='<a href="mailto:info@promovo.co.uk">Contact Promovo</a> · <a href="'+accountPrivacy+'">Privacy policy</a>';
 const passwordAdvice='Use at least 8 characters. We recommend a longer, unique passphrase (15 or more characters). A password manager can help.';
 function acceptablePassword(p){return typeof p==='string'&&[...p].length>=8&&new TextEncoder().encode(p).length<=72&&!/^(password[0-9!]*|12345678[0-9]*|qwertyuiop|letmein123|promovo123|farnham123|autism123|abcdefgh|11111111|00000000)$/i.test(p)}
@@ -83,6 +83,7 @@ const accountScript="document.querySelectorAll('[data-show-password]').forEach(f
 const setupCookieName=portalMode==='agency'?'__Host-promovo_setup':'__Host-farnham_setup';
 const setupCookie=(value,seconds=0)=>setupCookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+seconds;
 const setupRead=req=>(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(setupCookieName+'='))?.slice(setupCookieName.length+1)||'';
+const setupHash=async t=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(t))));
 const validEmailToken=t=>typeof t==='string'&&/^(?:[a-fA-F0-9]{56}|[a-fA-F0-9]{64})$/.test(t);
 const accountUrl=role=>web+(role==='agency'?'promovo-admin':'site'+'admin');
 const accountMailReady=env=>!!env.SITEADMIN_BREVO_API_KEY&&env.SITEADMIN_NOTIFICATION_SENDER==='info@promovo.co.uk';
@@ -140,6 +141,7 @@ export default {async fetch(req,env){
   if(!configured)return response(503,page('Portal locked','<main class="login"><div class="loginbox">'+brand+'<h1>Secure access not activated</h1><p>The website administrator needs to configure portal access. No private information is available.</p><p><a href="'+web+'">Return to website</a></p></div></main>'));
   if(portalMode==='agency'&&((!agencyReady&&!centralConfigured(env))||!env.WORKSPACE_DB))return response(503,page('Management locked','<main class="login"><div class="loginbox">'+brand+'<h1>Management access not configured</h1><p>Contact the website administrator.</p></div></main>'));
   if(req.method==='GET'&&path==='/')return redirect(base);
+  if(req.method==='GET'&&path===base+'/account-privacy')return response(200,accountScreen(page,'Account privacy & security','How we use account information in your private SiteAdmin workspace.','<h2>What we use</h2><p>Your business email address, account permissions, authentication events and business workspace activity are used to provide access, support and maintain security. Passwords are handled by our authentication provider; Promovo does not receive your chosen password by email.</p><h2>Service providers</h2><p>SiteAdmin uses Cloudflare for hosting and workspace records, Supabase for account authentication, and Brevo for account emails. Access is restricted by your individual account and workspace permissions.</p><h2>Your choices</h2><p>Account emails are service communications, separate from optional marketing. To request access, correction, deletion or assistance with your business account, contact info@promovo.co.uk. Sign out when using a shared device. Never include patient, diagnostic or clinical information in this workspace.</p><p><a href="'+web+'privacy-policy/">Clinic website privacy policy</a></p><p><a href="'+base+'">Return to SiteAdmin</a></p>'));
   if(req.method==='GET'&&path===base+'/account-ui.js')return response(200,accountScript,{'Content-Type':'application/javascript; charset=utf-8'});
   if(path===base+'/forgot-password'&&centralConfigured(env)&&env.WORKSPACE_DB){
    const form=(err='')=>accountScreen(page,'Account access','Enter the email address associated with your workspace. We will send a setup or password-reset link if your account is eligible.',accountError(err)+'<form method="post" action="'+base+'/forgot-password"><label for="recovery_email">Email address</label><input id="recovery_email" name="email" type="email" autocomplete="email" required maxlength="254"><button type="submit">Send secure link</button></form><p><a href="'+base+'">Back to sign in</a></p>');
@@ -163,19 +165,24 @@ export default {async fetch(req,env){
    let session=null;try{session=await centralFetch(env,'/auth/v1/verify',null,'POST',{token_hash:t,type})}catch{}
    const verified=await centralIdentity(env,session?.access_token);
    if(!verified)return response(401,view('','This link is expired, used, or not authorised for this workspace.'));
+   const hash=await setupHash(session.access_token),expires=Date.now()+Math.min(600,Number(session.expires_in)||600)*1000;
+   await env.WORKSPACE_DB.batch([env.WORKSPACE_DB.prepare('DELETE FROM account_setup_sessions WHERE expires<=?').bind(Date.now()),env.WORKSPACE_DB.prepare('INSERT INTO account_setup_sessions(token_hash,expires,user_id,consumed) VALUES(?,?,?,0)').bind(hash,expires,verified.id)]);
    const h=new Headers(headers);h.set('Location',base+'/choose-password');h.set('Referrer-Policy','no-referrer');h.append('Set-Cookie',setupCookie(session.access_token,Math.min(600,Number(session.expires_in)||600)));h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
   }
   if(path===base+'/choose-password'&&centralConfigured(env)&&env.WORKSPACE_DB){
    const setup=setupRead(req),verified=setup?await centralIdentity(env,setup):null;
-   if(!verified)return response(401,accountScreen(page,'Link expired','Please request another secure link to continue.','<a class="btn" href="'+base+'/forgot-password">Request a new link</a>'));
+   const hash=verified?await setupHash(setup):'',record=verified?await env.WORKSPACE_DB.prepare('SELECT user_id,expires,consumed FROM account_setup_sessions WHERE token_hash=?').bind(hash).first():null;
+   if(!verified||!record||record.user_id!==verified.id||record.expires<=Date.now()||record.consumed!==0)return response(401,accountScreen(page,'Link expired','Please request another secure link to continue.','<a class="btn" href="'+base+'/forgot-password">Request a new link</a>'));
    const form=(err='')=>accountScreen(page,'Choose your password','Your email address has been verified. Create your own password to access the workspace.','<p style="padding:12px;background:#f1f5ee;border-radius:8px"><strong>'+esc(verified.email)+'</strong></p>'+accountError(err)+'<form method="post" action="'+base+'/choose-password">'+passwordFields()+'<button type="submit">Save password &amp; continue</button></form>');
    if(req.method==='GET')return response(200,form(),{'Referrer-Policy':'no-referrer'});
    if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return response(403,'Invalid request origin');
    if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,form('Too many attempts. Please try again later.'));
    const f=await body(req),pw=f.get('new_password')||'';
    if(!acceptablePassword(pw)||pw!==f.get('repeat_password'))return response(400,form('Choose a unique password of at least 8 characters and make sure both entries match.'));
+   const claim=await env.WORKSPACE_DB.prepare('UPDATE account_setup_sessions SET consumed=1 WHERE token_hash=? AND consumed=0 AND expires>?').bind(hash,Date.now()).run();if(claim.meta?.changes!==1)return response(409,form('This setup session is no longer valid. Request a fresh link.'));
    let updated=null;try{updated=await centralFetch(env,'/auth/v1/user',setup,'PUT',{password:pw})}catch{}
-   if(updated?.id!==verified.id)return response(400,form('The password could not be saved. Try a different, longer password, or request a fresh link.'));
+   if(updated?.id!==verified.id)return response(400,accountScreen(page,'Password not saved','The authentication service did not confirm the change. Request a fresh link to try again.','<a class="btn" href="'+base+'/forgot-password">Request a fresh link</a>'));
+   await env.WORKSPACE_DB.prepare('DELETE FROM account_setup_sessions WHERE token_hash=?').bind(hash).run();
    try{await centralFetch(env,'/auth/v1/logout?scope=global',setup,'POST')}catch{}
    const h=new Headers(headers);h.set('Location',base+'?password-saved=1');h.append('Set-Cookie',setupCookie('',0));h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
   }
