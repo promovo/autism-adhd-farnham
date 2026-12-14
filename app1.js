@@ -36,7 +36,7 @@ const home=`
   </div>
 </section>
 
-<section class="section alt"><div class="split"><div><div class="eyebrow">In-house consultant expertise</div><h2>Specialist neurodevelopmental paediatricians</h2><p>Our in-house consultant neurodevelopmental paediatricians distinguish us from providers without direct access to specialist paediatric expertise. Our multidisciplinary team reflects NICE recommendations for childhood autism diagnostic teams, enabling autism assessments from age two and supporting children and young people with additional medical needs and complex developmental presentations.</p><a class="btn" href="/our-team" data-link>Meet our clinical team</a></div><div class="photo-panel"><img src="/images/clinicians/dr-gopal-venkat.webp?v=20261123depth4" alt="Dr Gopal Venkat, consultant neurodevelopmental paediatrician at Autism Assessments Farnham"></div></div></section><section class="specialist-wrap">
+<section class="specialist-wrap">
   <div class="mock-section">
     <div class="mock-heading"><div class="eyebrow home-section-kicker">Tailored clinical expertise</div><h2>Our specialist areas</h2><span></span></div>
     <div class="specialist-grid">
@@ -92,6 +92,7 @@ const home=`
       </div>
       <button class="clinician-carousel-arrow clinician-carousel-next" type="button" aria-label="Next clinicians">›</button>
     </div>
+    <div class="section-lead" style="max-width:900px;margin:32px auto 20px;text-align:center"><div class="eyebrow">In-house consultant expertise</div><h2>Specialist neurodevelopmental paediatricians</h2><p>Our in-house consultant neurodevelopmental paediatricians distinguish us from providers without direct access to specialist paediatric expertise. Our multidisciplinary team reflects NICE recommendations for childhood autism diagnostic teams, enabling autism assessments from age two and supporting children and young people with additional medical needs and complex developmental presentations.</p></div>
     <div class="clinicians-cta"><a class="btn" href="/our-team" data-link>Meet the full team</a></div>
   </div>
 </section>
