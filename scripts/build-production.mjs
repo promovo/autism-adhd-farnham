@@ -83,7 +83,7 @@ for(const route of [...routes,...aliases,'/siteadmin']){
      const areaLinks=[...footer.matchAll(/<a\s+href="\/autism-adhd-assessments-(?:surrey|hampshire)\/?"[^>]*>[\s\S]*?<\/a>/g)].map(match=>match[0]);
      if(areaLinks.length===2){
        for(const link of areaLinks)footer=footer.replace(link,'');
-       footer=footer.replace(/(<a\s+href="\/ehcp-expert-witness-reports\/?"[^>]*>[\s\S]*?<\/a>)/,'$1<div class="footer-subgroup" style="margin-top:24px"><strong style="display:block;text-transform:uppercase;font-family:DM Sans,Arial,sans-serif;font-size:14px;font-weight:600;letter-spacing:.065em;line-height:1.4;margin:0 0 12px">AREAS SERVED</strong>'+areaLinks.join('')+'</div>');
+       footer=footer.replace(/(<a\s+href="\/contact\/?"[^>]*>[\s\S]*?<\/a>)/,'$1<div class="footer-subgroup" style="margin-top:24px"><strong style="display:block;text-transform:uppercase;font-family:DM Sans,Arial,sans-serif;font-size:14px;font-weight:600;letter-spacing:.065em;line-height:1.4;margin:0 0 12px">AREAS SERVED</strong>'+areaLinks.join('')+'</div>');
      }
      footer=footer.replace(privacyFooter+accessFooter,'<div class="footer-subgroup" style="margin-top:24px"><strong style="display:block;text-transform:uppercase;font-family:DM Sans,Arial,sans-serif;font-size:14px;font-weight:600;letter-spacing:.065em;line-height:1.4;margin:0 0 12px">WEBSITE INFORMATION</strong>'+privacyFooter+accessFooter+'</div>');
      return footer;
