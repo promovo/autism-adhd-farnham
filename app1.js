@@ -49,17 +49,6 @@ const home=`
   </div>
 </section>
 
-<section class="homepage-post-support">
-  <div class="post-support-image"><img src="https://static.wixstatic.com/media/9df129_2c0f16c9196b4758ae81172ece8199a6~mv2.jpg" alt="Calm consultation setting for the Farnham assessment service"></div><div class="post-support-copy">
-    <div class="eyebrow">After your assessment</div>
-    <h2>Post-Assessment Support</h2>
-    
-    <p>Optional one-to-one advice and strategy sessions are available after assessment where clinically appropriate. Sessions can focus on sensory processing, communication preferences, executive functioning, self-advocacy and workplace or educational adaptations.</p>
-    <div class="post-support-price"><strong>£180 per session</strong><span>Separate from the diagnostic assessment and the included feedback call for autism and combined assessments. Each £180 support session includes file review, a 60-minute online call and follow-up written strategies and/or resources.</span></div>
-    <a class="btn" href="/post-assessment-advice" data-link>Learn about post-assessment support</a>
-  </div>
-</section>
-
 <section class="mock-section why-section">
   <div class="mock-heading"><div class="eyebrow home-section-kicker">Our approach to assessment</div><h2>Why choose Autism Assessments Farnham?</h2><span></span></div>
   <div class="why-grid">
@@ -95,6 +84,17 @@ const home=`
     </div>
     <div class="clinical-expertise-note"><div class="expertise-heading"><div class="eyebrow">In-house consultant expertise</div><h3>Specialist neurodevelopmental paediatricians</h3></div><div class="expertise-copy"><p>Our in-house consultant neurodevelopmental paediatricians distinguish us from providers without direct access to specialist paediatric expertise.</p><p>Our multidisciplinary team reflects NICE recommendations for childhood autism diagnostic teams, enabling autism assessments from age two and supporting children and young people with additional medical needs and complex developmental presentations.</p></div></div>
     <div class="clinicians-cta"><a class="btn" href="/our-team" data-link>Meet the full team</a></div>
+  </div>
+</section>
+
+<section class="homepage-post-support">
+  <div class="post-support-image"><img src="https://static.wixstatic.com/media/9df129_2c0f16c9196b4758ae81172ece8199a6~mv2.jpg" alt="Calm consultation setting for the Farnham assessment service"></div><div class="post-support-copy">
+    <div class="eyebrow">After your assessment</div>
+    <h2>Post-Assessment Support</h2>
+    
+    <p>Optional one-to-one advice and strategy sessions are available after assessment where clinically appropriate. Sessions can focus on sensory processing, communication preferences, executive functioning, self-advocacy and workplace or educational adaptations.</p>
+    <div class="post-support-price"><strong>£180 per session</strong><span>Separate from the diagnostic assessment and the included feedback call for autism and combined assessments. Each £180 support session includes file review, a 60-minute online call and follow-up written strategies and/or resources.</span></div>
+    <a class="btn" href="/post-assessment-advice" data-link>Learn about post-assessment support</a>
   </div>
 </section>
 
