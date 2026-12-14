@@ -897,8 +897,9 @@ body[data-page="home"] #app .pathway-extra-actions > a.btn.btn-outline:hover{
 
 /* Keep the full split Post-Assessment Support section within the ivory system,
    while preserving its real photograph on the left. */
-body[data-page="home"] #app > .homepage-post-support{
-  background-color:var(--site-ivory)!important;
+body[data-page="home"] #app > .homepage-post-support,
+body[data-page="home"] #app > .homepage-post-support .post-support-copy{
+  background:var(--site-sage-deep)!important;
   background-image:none!important;
 }
 
