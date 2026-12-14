@@ -3352,3 +3352,14 @@ body footer.footer .footer-bottom :is(a,span){font-size:13px!important;line-heig
   body footer.footer .footer-bottom{flex-direction:column;align-items:flex-start;}
   body footer.footer .footer-bottom span{margin-left:0!important;text-align:left!important;}
 }
+
+/* Footer subgroups keep local links and website policies clearly separated. */
+body footer.footer .footer-subgroup{margin-top:22px!important;}
+body footer.footer .footer-subgroup > strong{
+  display:block!important;font-family:'DM Sans',Arial,sans-serif!important;
+  font-size:14px!important;font-weight:600!important;line-height:1.4!important;
+  letter-spacing:.065em!important;text-transform:uppercase!important;color:#F0E0CA!important;
+  margin:0 0 12px!important;
+}
+body footer.footer .footer-subgroup > a{display:block!important;font-size:14px!important;line-height:1.45!important;margin:0 0 4px!important;}
+@media(max-width:700px){body footer.footer .footer-subgroup{margin-top:18px!important;}body footer.footer .footer-subgroup > strong{font-size:13px!important;}}
