@@ -3363,3 +3363,45 @@ body footer.footer .footer-subgroup > strong{
 }
 body footer.footer .footer-subgroup > a{display:block!important;font-size:14px!important;line-height:1.45!important;margin:0 0 4px!important;}
 @media(max-width:700px){body footer.footer .footer-subgroup{margin-top:18px!important;}body footer.footer .footer-subgroup > strong{font-size:13px!important;}}
+
+/* Regional and town landing pages: same type scale, sage/cream palette and responsive rhythm. */
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-section{
+  padding:clamp(40px,4.6vw,72px) max(clamp(20px,5vw,70px),calc((100% - 1380px)/2))!important;
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important;
+}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-section .section-lead{max-width:850px!important;margin:0 auto 26px!important;text-align:center!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-section h2{font-family:'Outfit','DM Sans',Arial,sans-serif!important;font-size:var(--final-section-title,clamp(1.9rem,2.7vw,2.65rem))!important;font-weight:400!important;line-height:1.15!important;color:#102E20!important;margin:0 0 14px!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-section h3{font-family:'Outfit','DM Sans',Arial,sans-serif!important;font-size:var(--site-card-heading-size,20px)!important;line-height:1.3!important;font-weight:600!important;color:#102E20!important;margin:0 0 12px!important;text-transform:none!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-section p{font-family:'DM Sans',Arial,sans-serif!important;font-size:16px!important;line-height:1.65!important;margin:0 0 14px!important;color:#294B3B!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-pathways{background:#E2ECDA!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-cards{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:clamp(22px,2.4vw,34px);background:#FDF9F3;border:1px solid rgba(41,75,59,.13);border-radius:16px;box-shadow:0 5px 16px rgba(24,57,39,.07);}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-card .btn{margin-top:auto!important;white-space:normal!important;text-align:center;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-visit{background:#FDF9F3!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-split{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(25px,4vw,64px);align-items:center;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-clinic{min-width:0;background:#E2ECDA;border:1px solid rgba(41,75,59,.14);border-radius:16px;padding:clamp(24px,3vw,40px);}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-inline{display:block;width:fit-content;margin-top:12px;color:#294B3B!important;text-decoration:underline!important;text-underline-offset:3px;font-weight:600;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq-section{background:#C7DDBE!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq.faq{box-sizing:border-box!important;width:100%!important;max-width:1080px!important;margin:0 auto!important;padding:clamp(18px,2.6vw,36px)!important;background:#FDF9F3!important;border:1px solid rgba(41,75,59,.16)!important;border-radius:16px!important;box-shadow:0 5px 16px rgba(24,57,39,.075)!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq details{margin:0!important;padding:15px 0!important;background:transparent!important;border:0!important;border-bottom:1px solid rgba(41,75,59,.18)!important;border-radius:0!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq details:first-child{padding-top:0!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq details:last-child{border-bottom:0!important;padding-bottom:0!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq summary{font-family:'DM Sans',Arial,sans-serif!important;font-size:17px!important;font-weight:700!important;line-height:1.5!important;color:#102E20!important;cursor:pointer!important;list-style:none!important;display:flex!important;align-items:center;justify-content:space-between;gap:12px;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq summary::-webkit-details-marker{display:none;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq summary::after{content:'+';font-size:24px;font-weight:400;line-height:1;color:#294B3B;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq details[open] summary::after{content:'−';}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq .location-answer p{font-size:16px!important;line-height:1.7!important;margin:12px 0 0!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-actions{display:flex!important;gap:12px;flex-wrap:wrap;align-items:center;margin-top:20px!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq-actions{justify-content:center;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-related{background:#FDF9F3!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-links{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-links a{display:inline-flex;align-items:center;padding:10px 16px;border:1px solid #9CB19A;border-radius:8px;background:#E2ECDA;color:#294B3B!important;font-weight:600;text-decoration:none;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-links a:hover{text-decoration:underline;}
+body footer.footer .footer-location-list{margin-top:8px!important;}
+body footer.footer .footer-location-list summary{font-size:14px!important;cursor:pointer;}
+body footer.footer .footer-location-list a{font-size:14px!important;margin:4px 0!important;}
+@media(max-width:850px){
+  body[data-review-path^="/autism-adhd-assessments-"] #app .location-cards,body[data-review-path^="/autism-adhd-assessments-"] #app .location-split{grid-template-columns:minmax(0,1fr);}
+  body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq summary{font-size:16px!important;}
+  body[data-review-path^="/autism-adhd-assessments-"] #app .location-actions .btn{white-space:normal!important;}
+}
