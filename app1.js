@@ -15,7 +15,7 @@ const home=`
     </div>
     <div class="hero-trust three-items">
       <div><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M5.5 20v-2a6.5 6.5 0 0 1 13 0v2"/><path d="M19 4v5M16.5 6.5h5"/></svg><span><strong>Highly experienced</strong><small>NHS clinicians</small></span></div>
-  <div><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h7l4 4v14H5V3h3"/><path d="M15 3v5h4M9 12h6M9 16h3"/><path d="m14 17 2 2 4-4"/></svg><span><strong>NICE-compliant</strong><small>assessment reports</small></span></div>
+  <div><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h7l4 4v14H5V3h3"/><path d="M15 3v5h4M9 12h6M9 16h3"/><path d="m14 17 2 2 4-4"/></svg><span><strong>Assessments conducted</strong><small>in line with NICE guidelines</small></span></div>
   <div><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2S4 15.2 4 9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5c0 5.7-8 10.7-8 10.7Z"/><path d="M9 12h6"/></svg><span><strong>Personalised</strong><small>pre- & post-assessment guidance</small></span></div>
   
     </div>
@@ -28,15 +28,15 @@ const home=`
     <a class="info-card" href="/adult-autism-assessment" data-link><div class="line-icon"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/><path d="M17 5h4M19 3v4"/></svg></div><div><h3>Adult Autism Assessments</h3><p>Comprehensive autism assessment for adults delivered by specialist clinicians.</p><b class="learn-more-link">LEARN MORE <span class="learn-more-arrow" aria-hidden="true">→</span></b></div></a>
     <a class="info-card" href="/adult-adhd-assessment" data-link><div class="line-icon"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 4a4 4 0 0 0-7 3 4.5 4.5 0 0 0-1 7 4 4 0 0 0 6.5 5.5L12 18V5a4 4 0 0 1 7 2 4.5 4.5 0 0 1 1 7 4 4 0 0 1-6.5 5.5L12 18"/><path d="M8 9c2 0 3 1 3 3M16 9c-2 0-3 1-3 3"/></svg></div><div><h3>Adult ADHD Assessments</h3><p>ADHD assessments for adults, including detailed history and clinical review.</p><b class="learn-more-link">LEARN MORE <span class="learn-more-arrow" aria-hidden="true">→</span></b></div></a>
     <a class="info-card" href="/child-autism-assessment" data-link><div class="line-icon"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M8 21l1-6 3-2 3 2 1 6M9 15l-4 2M15 15l4 2"/><path d="M4.5 5.5 6 4l1.5 1.5M16.5 5.5 18 4l1.5 1.5"/></svg></div><div><h3>Child Autism Assessments</h3><p>Autism assessments for children and young people with a complete approach.</p><b class="learn-more-link">LEARN MORE <span class="learn-more-arrow" aria-hidden="true">→</span></b></div></a>
-    <a class="info-card" href="/child-adhd-assessment" data-link><div class="line-icon"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3.4 3.4 0 0 0-3.4 3.4 3.8 3.8 0 0 0-4.1 5.4 3.7 3.7 0 0 0 3.2 6.4 3.2 3.2 0 0 0 4.3 1.4 3.2 3.2 0 0 0 4.3-1.4 3.7 3.7 0 0 0 3.2-6.4 3.8 3.8 0 0 0-4.1-5.4A3.4 3.4 0 0 0 12 3Z"/><path d="M12 6v12M8.5 9.5l2 1.5M15.5 9.5l-2 1.5"/></svg></div><div><h3>Child ADHD Assessments</h3><p>ADHD assessments for children and young people, tailored to individual needs.</p><b class="learn-more-link">LEARN MORE <span class="learn-more-arrow" aria-hidden="true">→</span></b></div></a>
+    <a class="info-card" href="/child-adhd-assessment" data-link><div class="line-icon"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3.4 3.4 0 0 0-3.4 3.4 3.8 3.8 0 0 0-4.1 5.4 3.7 3.7 0 0 0 3.2 6.4 3.2 3.2 0 0 0 4.3 1.4 3.2 3.2 0 0 0 4.3-1.4 3.7 3.7 0 0 0 3.2-6.4 3.8 3.8 0 0 0-4.1-5.4A3.4 3.4 0 0 0 12 3Z"/><path d="M12 6v12M8.5 9.5l2 1.5M15.5 9.5l-2 1.5"/></svg></div><div><h3>Child ADHD Assessments</h3><p>ADHD assessments from age five, tailored to individual needs.</p><b class="learn-more-link">LEARN MORE <span class="learn-more-arrow" aria-hidden="true">→</span></b></div></a>
   </div>
-  <div class="pathway-extra-actions cta-row" aria-label="Combined assessment pathways">
+  <div class="soft-panel" style="margin-top:24px"><div class="eyebrow">Specialist early-years pathway</div><h3>Autism assessments from age two</h3><p>Our under-five pathway for ages 2–4 includes an in-house consultant neurodevelopmental paediatrician and highly specialist speech and language therapist. ADHD and combined assessments are available from age five.</p><a class="btn" href="/autism-assessment-under-fives" data-link>Explore under-five autism assessments</a></div><div class="pathway-extra-actions cta-row" aria-label="Combined assessment pathways">
     <a class="btn" href="/combined-adult-autism-adhd-assessment" data-link>Combined Adult Autism &amp; ADHD Assessment</a>
     <a class="btn btn-outline" href="/combined-child-autism-adhd-assessment" data-link>Combined Child Autism &amp; ADHD Assessment</a>
   </div>
 </section>
 
-<section class="specialist-wrap">
+<section class="section alt"><div class="split"><div><div class="eyebrow">In-house consultant expertise</div><h2>Specialist neurodevelopmental paediatricians</h2><p>Our in-house consultant neurodevelopmental paediatricians distinguish us from providers without direct access to specialist paediatric expertise. Our multidisciplinary team reflects NICE recommendations for childhood autism diagnostic teams, enabling autism assessments from age two and supporting children and young people with additional medical needs and complex developmental presentations.</p><a class="btn" href="/our-team" data-link>Meet our clinical team</a></div><div class="photo-panel"><img src="/images/clinicians/dr-gopal-venkat.webp?v=20261123depth4" alt="Dr Gopal Venkat, consultant neurodevelopmental paediatrician at Autism Assessments Farnham"></div></div></section><section class="specialist-wrap">
   <div class="mock-section">
     <div class="mock-heading"><div class="eyebrow home-section-kicker">Tailored clinical expertise</div><h2>Our specialist areas</h2><span></span></div>
     <div class="specialist-grid">
@@ -54,7 +54,7 @@ const home=`
     <h2>Post-Assessment Support</h2>
     
     <p>Optional one-to-one advice and strategy sessions are available after assessment where clinically appropriate. Sessions can focus on sensory processing, communication preferences, executive functioning, self-advocacy and workplace or educational adaptations.</p>
-    <div class="post-support-price"><strong>£180 per session</strong><span>Additional to the 30-minute diagnostic feedback call included in every assessment. Each £180 support session includes file review, a 60-minute online call and follow-up written strategies and/or resources.</span></div>
+    <div class="post-support-price"><strong>£180 per session</strong><span>Separate from the diagnostic assessment and the included feedback call for autism and combined assessments. Each £180 support session includes file review, a 60-minute online call and follow-up written strategies and/or resources.</span></div>
     <a class="btn" href="/post-assessment-advice" data-link>Learn about post-assessment support</a>
   </div>
 </section>
@@ -101,7 +101,7 @@ const home=`
     <div class="local-reach-copy">
       <div class="eyebrow">Local, face-to-face assessments</div>
       <h2>Autism &amp; ADHD assessments in Farnham, Surrey</h2>
-      <p>Our clinic is at <strong>The Annexe, 3 Leigh Lane, Farnham, GU9 8HP</strong>. We welcome adults, children and young people from across <a href="/autism-adhd-assessments-surrey" data-link>Surrey</a> and <a href="/autism-adhd-assessments-hampshire" data-link>North Hampshire</a>, including Guildford, Godalming, Aldershot, Farnborough, Fleet, Haslemere and Woking.</p>
+      <p>Our clinic is at <strong>The Annexe, 3 Leigh Lane, Farnham, GU9 8HP</strong>. We welcome adults, children and young people from across the UK, including <a href="/autism-adhd-assessments-surrey" data-link>Surrey</a> and <a href="/autism-adhd-assessments-hampshire" data-link>North Hampshire</a>, including Guildford, Godalming, Aldershot, Farnborough, Fleet, Haslemere and Woking.</p>
       <p>Each assessment follows the relevant clinical pathway and includes at least one face-to-face appointment at our Farnham clinic.</p>
       <div class="local-reach-actions">
         <a class="btn" href="/adult-assessments" data-link>Adult Assessments</a>
@@ -114,7 +114,7 @@ const home=`
       <h3>Easy to find in South Farnham</h3>
       <p>The Annexe, 3 Leigh Lane<br>Farnham, Surrey GU9 8HP</p>
       <p>On-site parking and a calm, homely setting. Let us know if you have access or sensory needs before attending.</p>
-      <a class="inline" href="https://www.google.com/maps/search/?api=1&amp;query=3%20Leigh%20Lane%2C%20Farnham%2C%20Surrey%20GU9%208HP" target="_blank" rel="noopener">View Farnham clinic on Google Maps</a>
+      <a class="inline" href="https://share.google/MRKA1njH1vPKj84og" target="_blank" rel="noopener">View Farnham clinic on Google Maps</a>
     </div>
     <p class="local-reach-medication-note">We assess ADHD but do not currently prescribe medication. Where appropriate, our clinicians can signpost to trusted independent private prescribers.</p>
   </div>
