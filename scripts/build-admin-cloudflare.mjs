@@ -183,6 +183,20 @@ if(mainSite){
  const mockRow={id:'FAR-AAAAAAAAAAAAAAAA',created_at:'2026-01-01T00:00:00.000Z',updated_at:'2026-01-01T00:00:00.000Z',status:'Awaiting approval',review_version:1,review_url:'https://www.autismassessmentsfarnham.co.uk/',review_note:'Synthetic test',approved_at:'',subject:'Synthetic test',page:'/',details:'Synthetic',category:'SEO',priority:'Normal'};
  const roleMock={prepare(sql){return {bind(){return this},async all(){return {results:[]}},async first(){return sql.startsWith('SELECT * FROM requests')?mockRow:null}}},async batch(){return [{meta:{changes:1}},{meta:{changes:1}}]}};
  const roleEnv={...agencyConfig,WORKSPACE_DB:roleMock};
+ const ticketPayload={id:mockRow.id,updated:mockRow.updated_at,action:'archive',confirm:'yes'};
+ assert.equal((await syntheticPost('/siteadmin/ticket-manage',ticketPayload,roleEnv,{cookie})).status,403);
+ assert.equal((await syntheticPost('/promovo-admin/ticket-manage',ticketPayload,roleEnv,{cookie:agencyCookie,origin:'https://example.com'})).status,403);
+ assert.equal((await syntheticPost('/promovo-admin/ticket-manage',{...ticketPayload,updated:'stale'},roleEnv,{cookie:agencyCookie})).status,409);
+ assert.equal((await syntheticPost('/promovo-admin/ticket-manage',ticketPayload,roleEnv,{cookie:agencyCookie})).status,303);
+ assert.equal((await syntheticPost('/promovo-admin/ticket-manage',{...ticketPayload,action:'delete',delete_ref:mockRow.id},roleEnv,{cookie:agencyCookie})).status,400);
+ mockRow.archived_at='2026-12-14T12:00:00.000Z';
+ const hiddenTicket=await get('/siteadmin?view=communications&id='+mockRow.id,roleEnv,{cookie});assert((await hiddenTicket.text()).includes('Request not found'));
+ const archivedTicket=await get('/promovo-admin?view=communications&id='+mockRow.id,roleEnv,{cookie:agencyCookie});assert((await archivedTicket.text()).includes('Permanently delete ticket'));
+ assert.equal((await syntheticPost('/siteadmin/comment',{id:mockRow.id,comment:'Synthetic',confirm:'yes'},roleEnv,{cookie})).status,404);
+ assert.equal((await syntheticPost('/promovo-admin/ticket-manage',{...ticketPayload,action:'restore'},roleEnv,{cookie:agencyCookie})).status,303);
+ mockRow.archived_at='';
+ console.log('Ticket management checks: agency-only archive, restore, confirmation, stale revision and hidden client access passed.');
+
 
  // All provider access belongs to agency management, including inherited report links.
  const providerLink=/href="https:\/\/(?:analytics\.google\.com|search\.google\.com\/search-console|ads\.google\.com|business\.google\.com|www\.bing\.com\/webmasters|pagespeed\.web\.dev)/i;
@@ -283,7 +297,7 @@ if(mainSite){
  assert.equal((await syntheticPost('/siteadmin/decision',{...payload,decision:'approve'},roleEnv,{cookie})).status,303);
  assert.equal((await syntheticPost('/siteadmin/mail-log',{...payload},roleEnv,{cookie})).status,403);
  for(const [prefix,session] of [['/siteadmin',cookie],['/promovo-admin',agencyCookie]]){
-  const thread=await get(prefix+'?view=communications&id='+mockRow.id,roleEnv,{cookie:session});assert.equal(thread.status,200);const threadHtml=await thread.text();assert(threadHtml.includes('Reply to this conversation')&&threadHtml.includes('Send reply')&&!threadHtml.includes('Prepare notification email')&&!threadHtml.includes('Record email sent by me')&&!threadHtml.includes('Record a project email')&&!threadHtml.includes('Recorded mailbox communications'));
+  const thread=await get(prefix+'?view=communications&id='+mockRow.id,roleEnv,{cookie:session});assert.equal(thread.status,200);const threadHtml=await thread.text();assert(threadHtml.includes(prefix==='/promovo-admin'?'Reply to client':'Reply to Promovo')&&threadHtml.includes('Send reply')&&!threadHtml.includes('Prepare notification email')&&!threadHtml.includes('Record email sent by me')&&!threadHtml.includes('Record a project email')&&!threadHtml.includes('Recorded mailbox communications'));
   for(const endpoint of ['email','email-record','mail-log'])assert.equal((await syntheticPost(prefix+'/'+endpoint,{id:mockRow.id},roleEnv,{cookie:session})).status,403);
   const reply=await syntheticPost(prefix+'/comment',{id:mockRow.id,comment:'Synthetic conversation reply',confirm:'yes',return_view:'communications'},roleEnv,{cookie:session});assert.equal(reply.status,303);assert(reply.headers.get('location').includes('view=communications'));
  }
