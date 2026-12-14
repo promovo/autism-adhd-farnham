@@ -63,8 +63,9 @@ for(const route of [...routes,...aliases,'/siteadmin']){
    if(!html.includes('<h1>')||!html.includes('noindex,nofollow'))throw Error('Invalid input page: '+route);
    html=html.replace(/<meta name="robots" content="noindex,nofollow">/,(aliases.includes(route)||nonIndexable.includes(route))?'<meta name="robots" content="noindex,follow">':'<meta name="robots" content="index,follow">').replace('preview intentionally noindex','production');
    // Lisa's 14 December amendments apply to the shared header, footer and reviews on every page.
-   html=html.replace(/https:\/\/www\.google\.com\/maps\/search\/\?api=1(?:&amp;|&)query=(?:The\+Annexe\+3\+Leigh\+Lane\+Farnham\+GU9\+8HP|3%20Leigh%20Lane%2C%20Farnham%2C%20Surrey%20GU9%208HP)/g,'https://share.google/MRKA1njH1vPKj84og');
+   html=html.replace(/https:\/\/www\.google\.com\/maps\/search\/\?api=1(?:&amp;|&)query=(?:The\+Annexe\+3\+Leigh\+Lane\+Farnham\+GU9\+8HP|3%20Leigh%20Lane%2C%20Farnham%2C%20Surrey%20GU9%208HP)/g,'https://www.google.com/maps/search/?api=1&query=Autism%20Assessments%20Farnham&query_place_id=ChIJI6on1B0tdEgRGyBduzPQizM');
    html=html.replaceAll('serving Surrey and North Hampshire.','welcoming clients from across the UK, including Surrey and North Hampshire.');
+   html=html.replaceAll('https://share.google/MRKA1njH1vPKj84og','https://www.google.com/maps/search/?api=1&amp;query=Autism%20Assessments%20Farnham&amp;query_place_id=ChIJI6on1B0tdEgRGyBduzPQizM');
    html=html.replaceAll('Rated 5.0 by families and clients','Read our latest Google reviews').replace(/<div class="google-rating-row">[\s\S]*?<\/div>/g,'<p>For the current rating and review count, please visit our Google Business Profile.</p>');
    html=html.replace('<a href="/child-autism-assessment" data-link>Child Autism Assessment</a>','<a href="/child-autism-assessment" data-link>Child Autism Assessment</a><a href="/autism-assessment-under-fives" data-link>Under-five Autism Assessment (Ages 2–4)</a>');
    html=html.replace('Our National Autistic Society listing','Listed in the National Autistic Society’s Autism Services Directory');
