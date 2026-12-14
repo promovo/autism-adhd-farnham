@@ -85,7 +85,7 @@ if(mainSite){
   profileActive=true;
   assert.equal((await syntheticPost('/siteadmin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},loginEnv)).status,403);
   const clientEnabledEnv={...centralEnv,SITEADMIN_CENTRAL_CLIENTS_ENABLED:'1'};
-  const clientLogin=await get('/siteadmin',clientEnabledEnv);assert((await clientLogin.text()).includes('/siteadmin/account-login'));
+  const clientLogin=await get('/siteadmin',clientEnabledEnv);const clientLoginHTML=await clientLogin.text();assert(clientLoginHTML.includes('/siteadmin/account-login')&&clientLoginHTML.includes('Welcome to SiteAdmin')&&!clientLoginHTML.includes('Welcome back')&&clientLoginHTML.includes('/siteadmin/create-account')&&clientLoginHTML.includes('/siteadmin/forgot-password'));
   assert.equal((await syntheticPost('/siteadmin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},{...clientEnabledEnv,WORKSPACE_DB:loginMock})).status,401);
   membershipRole='client';
   const approvedClient=await syntheticPost('/siteadmin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},{...clientEnabledEnv,WORKSPACE_DB:loginMock});assert.equal(approvedClient.status,303);assert(approvedClient.headers.get('set-cookie').includes('__Host-siteadmin_account='+testAccess));
@@ -104,6 +104,8 @@ if(mainSite){
    return authMock(input,options);
   };
   const forgot=await get('/siteadmin/forgot-password',setupEnv);assert.equal(forgot.status,200);assert((await forgot.text()).includes('Send secure link'));
+  const createAccount=await get('/siteadmin/create-account',setupEnv);assert.equal(createAccount.status,200);const createHTML=await createAccount.text();assert(createHTML.includes('Create your account')&&createHTML.includes('authorised by Promovo')&&createHTML.includes('action="/siteadmin/create-account"'));
+  assert.equal((await syntheticPost('/siteadmin/create-account',{email:'synthetic@example.com'},setupEnv,{origin:'https://example.com'})).status,403);
   const privacy=await get('/siteadmin/account-privacy',setupEnv);assert.equal(privacy.status,200);assert((await privacy.text()).includes('Brevo'));
   const invite=await get('/siteadmin/accept-invite?token_hash='+'a'.repeat(56),setupEnv);assert.equal(invite.status,200);assert((await invite.text()).includes('Continue to account setup'));assert.equal(verifiedCalls,0);
   const verify=await syntheticPost('/siteadmin/accept-invite',{token_hash:'a'.repeat(56)},setupEnv);assert.equal(verify.status,303);assert.equal(verify.headers.get('location'),'/siteadmin/choose-password');assert.equal(verifiedCalls,1);
