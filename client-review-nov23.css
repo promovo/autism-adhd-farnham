@@ -3183,10 +3183,10 @@ body[data-page="home"] #app .specialist-grid-five .specialist-card p {
 body[data-page="home"] #app .clinicians-home .clinical-expertise-note {
   display:block!important;
   box-sizing:border-box;
-  width:100%!important;
-  max-width:850px!important;
-  margin:36px auto 0!important;
-  padding:0 24px!important;
+  width:auto!important;
+  max-width:none!important;
+  margin:42px 46px 0!important;
+  padding:0!important;
   background:transparent!important;
   border:0!important;
   border-radius:0!important;
@@ -3196,7 +3196,7 @@ body[data-page="home"] #app .clinicians-home .clinical-expertise-note {
 body[data-page="home"] #app .clinical-expertise-note .expertise-heading {
   padding:0!important;
   border:0!important;
-  margin:0 0 14px!important;
+  margin:0 0 18px!important;
 }
 body[data-page="home"] #app .clinical-expertise-note .eyebrow {
   font-family:'Nunito Sans',Arial,sans-serif!important;
@@ -3213,17 +3213,17 @@ body[data-page="home"] #app .clinical-expertise-note h3 {
   color:var(--site-heading-ink,#102E20)!important;
   font-family:'Outfit','DM Sans',Arial,sans-serif!important;
   font-weight:400!important;
-  font-size:clamp(1.35rem,2vw,1.8rem)!important;
-  line-height:1.25!important;
+  font-size:var(--final-section-title)!important;
+  line-height:1.12!important;
   margin:0!important;
   letter-spacing:-.018em!important;
   text-align:center!important;
 }
 body[data-page="home"] #app .clinical-expertise-note .expertise-copy p {
   font-size:var(--final-body)!important;
-  line-height:1.65!important;
+  line-height:1.58!important;
   max-width:none!important;
-  margin:0 0 9px!important;
+  margin:0 0 10px!important;
   text-align:center!important;
 }
 body[data-page="home"] #app .clinical-expertise-note .expertise-copy p:last-child {
@@ -3246,7 +3246,8 @@ body[data-page="home"] #app .clinical-expertise-note .expertise-copy p:last-chil
     grid-template-columns:1fr!important;
   }
   body[data-page="home"] #app .clinicians-home .clinical-expertise-note {
-    margin:28px auto 0!important;
-    padding:0 24px!important;
+    margin:32px 16px 0!important;
+    padding:0!important;
   }
+  body[data-page="home"] #app .clinical-expertise-note .eyebrow {font-size:.7rem!important;}
 }
