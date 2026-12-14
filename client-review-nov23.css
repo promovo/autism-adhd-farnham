@@ -3252,3 +3252,58 @@ body[data-page="home"] #app .clinical-expertise-note .expertise-copy p:last-chil
   }
   body[data-page="home"] #app .clinical-expertise-note .eyebrow {font-size:.7rem!important;}
 }
+
+
+/* Compact shared footer: retain readable links and registration assets. */
+body footer.footer{
+  padding-top:18px!important;
+  padding-bottom:12px!important;
+  column-gap:24px!important;
+  row-gap:12px!important;
+  align-items:start!important;
+}
+body footer.footer > div:not(.footer-bottom){
+  padding-top:0!important;
+}
+body footer.footer > div:not(.footer-brand-block):not(.footer-bottom) > strong{
+  margin:0 0 7px!important;
+}
+body footer.footer > div:not(.footer-brand-block):not(.footer-bottom) > a,
+body footer.footer > div:not(.footer-brand-block):not(.footer-bottom) > span{
+  margin:3px 0!important;
+  line-height:1.45!important;
+}
+body footer.footer .footer-brand-continuity{
+  margin:4px 0 7px!important;
+}
+body footer.footer .footer-regulatory-row{
+  padding:5px 0!important;
+  gap:8px 16px!important;
+}
+body footer.footer .footer-regulatory-row p{
+  margin:3px 0 0!important;
+}
+body footer.footer .footer-regulatory-row a{
+  margin:0!important;
+  height:64px!important;
+  width:82px!important;
+  padding:5px!important;
+}
+body footer.footer .footer-regulatory-row span{
+  margin:0!important;
+}
+body footer.footer .footer-bottom{
+  padding-top:9px!important;
+  margin-top:0!important;
+  gap:8px 16px!important;
+}
+@media(max-width:700px){
+  body footer.footer{row-gap:14px!important}
+  body footer.footer .footer-regulatory-row > div:last-child{
+    margin-left:0!important;
+    align-items:flex-start!important;
+  }
+  body footer.footer .footer-regulatory-row > div:last-child > div{
+    justify-content:flex-start!important;
+  }
+}
