@@ -62,6 +62,13 @@ for(const route of [...routes,...aliases,'/siteadmin']){
  if(route!=='/siteadmin'){
    if(!html.includes('<h1>')||!html.includes('noindex,nofollow'))throw Error('Invalid input page: '+route);
    html=html.replace(/<meta name="robots" content="noindex,nofollow">/,(aliases.includes(route)||nonIndexable.includes(route))?'<meta name="robots" content="noindex,follow">':'<meta name="robots" content="index,follow">').replace('preview intentionally noindex','production');
+   // Lisa's 14 December amendments apply to the shared header, footer and reviews on every page.
+   html=html.replace(/https:\/\/www\.google\.com\/maps\/search\/\?api=1(?:&amp;|&)query=(?:The\+Annexe\+3\+Leigh\+Lane\+Farnham\+GU9\+8HP|3%20Leigh%20Lane%2C%20Farnham%2C%20Surrey%20GU9%208HP)/g,'https://share.google/MRKA1njH1vPKj84og');
+   html=html.replaceAll('serving Surrey and North Hampshire.','welcoming clients from across the UK, including Surrey and North Hampshire.');
+   html=html.replaceAll('Rated 5.0 by families and clients','Read our latest Google reviews').replace(/<div class="google-rating-row">[\s\S]*?<\/div>/g,'<p>For the current rating and review count, please visit our Google Business Profile.</p>');
+   html=html.replace('<a href="/child-autism-assessment" data-link>Child Autism Assessment</a>','<a href="/child-autism-assessment" data-link>Child Autism Assessment</a><a href="/autism-assessment-under-fives" data-link>Under-five Autism Assessment (Ages 2–4)</a>');
+   html=html.replace('Our National Autistic Society listing','Listed in the National Autistic Society’s Autism Services Directory');
+   html=html.replace('<div class="footer-bottom">','<div style="grid-column:1/-1;padding:16px 0"><strong>Professional registration & safeguarding</strong><p>All staff hold enhanced DBS checks. Check professional registrations: <a href="https://www.hcpc-uk.org/check-the-register/" target="_blank" rel="noopener noreferrer">HCPC</a> · <a href="https://www.gmc-uk.org/registers" target="_blank" rel="noopener noreferrer">GMC</a> · <a href="https://www.nmc.org.uk/registration/search-the-register/" target="_blank" rel="noopener noreferrer">NMC</a>.</p><p>Based in Farnham, Surrey — welcoming clients from across the UK.</p></div><div class="footer-bottom">');
    html=html.replace(/<div\s+class="preview-bar"[^>]*>[\s\S]*?<\/div>/gi,'');
    if(/DEVELOPMENT PREVIEW|class="preview-bar"/i.test(html))throw Error('Development banner leaked into production: '+route);
    if(!routeContent[route])throw Error('Missing prerendered content '+route);
