@@ -78,6 +78,16 @@ for(const route of [...routes,...aliases,'/siteadmin']){
    const accessFooter='<a href="/accessibility-statement" data-link>Accessibility statement</a>';
    html=html.includes(privacyFooter)?html.replace(privacyFooter,privacyFooter+accessFooter):html.replace('<div class="footer-bottom">','<div class="footer-bottom">'+accessFooter);
    if(!html.includes(accessFooter))throw Error('Missing accessibility footer link: '+route);
+   // Separate local navigation and website policies without adding another footer column.
+   html=html.replace(/<footer class="footer">[\s\S]*?<\/footer>/,footer=>{
+     const areaLinks=[...footer.matchAll(/<a\s+href="\/autism-adhd-assessments-(?:surrey|hampshire)\/?"[^>]*>[\s\S]*?<\/a>/g)].map(match=>match[0]);
+     if(areaLinks.length===2){
+       for(const link of areaLinks)footer=footer.replace(link,'');
+       footer=footer.replace(/(<a\s+href="\/ehcp-expert-witness-reports\/?"[^>]*>[\s\S]*?<\/a>)/,'$1<div class="footer-subgroup"><strong>Areas Served</strong>'+areaLinks.join('')+'</div>');
+     }
+     footer=footer.replace(privacyFooter+accessFooter,'<div class="footer-subgroup"><strong>Website Information</strong>'+privacyFooter+accessFooter+'</div>');
+     return footer;
+   });
    // Lisa's 14 December amendments apply to the shared header, footer and reviews on every page.
    html=html.replace(/https:\/\/www\.google\.com\/maps\/search\/\?api=1(?:&amp;|&)query=(?:The\+Annexe\+3\+Leigh\+Lane\+Farnham\+GU9\+8HP|3%20Leigh%20Lane%2C%20Farnham%2C%20Surrey%20GU9%208HP)/g,'https://www.google.com/maps/search/?api=1&query=Autism%20Assessments%20Farnham&query_place_id=ChIJI6on1B0tdEgRGyBduzPQizM');
    html=html.replaceAll('serving Surrey and North Hampshire.','welcoming clients from across the UK, including Surrey and North Hampshire.');
