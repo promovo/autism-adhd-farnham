@@ -3163,3 +3163,84 @@ body #app .speech-contact-note svg{flex:0 0 20px;width:20px;height:20px;}
  }
  body[data-brand="speech"] .site-header .menu-toggle{flex:0 0 48px!important;}
 }
+
+
+/* Homepage specialist pathways and clinical expertise, 14 December. */
+body[data-page="home"] #app .specialist-wrap .specialist-grid.specialist-grid-five {
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:18px!important;
+}
+body[data-page="home"] #app .specialist-grid-five > .specialist-card {
+  grid-column:span 2;
+}
+body[data-page="home"] #app .specialist-grid-five > .specialist-card:nth-last-child(-n+2) {
+  grid-column:span 3;
+}
+body[data-page="home"] #app .specialist-grid-five .specialist-card p {
+  min-height:0!important;
+}
+body[data-page="home"] #app .clinicians-home .clinical-expertise-note {
+  display:grid;
+  grid-template-columns:minmax(0,0.8fr) minmax(0,1.35fr);
+  align-items:center;
+  gap:clamp(22px,4vw,54px);
+  margin:32px auto 24px;
+  padding:clamp(24px,3vw,36px);
+  max-width:1100px;
+  box-sizing:border-box;
+  background:#FDF9F3;
+  border:1px solid #DAE1D1;
+  border-radius:18px;
+  text-align:left;
+}
+body[data-page="home"] #app .clinical-expertise-note .expertise-heading {
+  border-left:3px solid #C29A1A;
+  padding-left:20px;
+}
+body[data-page="home"] #app .clinical-expertise-note .eyebrow {
+  margin:0 0 10px;
+}
+body[data-page="home"] #app .clinical-expertise-note h3 {
+  color:#102E20!important;
+  font-family:Outfit,"DM Sans",Arial,sans-serif!important;
+  font-weight:500!important;
+  font-size:clamp(1.35rem,2.25vw,1.85rem)!important;
+  line-height:1.25!important;
+  margin:0!important;
+  letter-spacing:-.018em;
+}
+body[data-page="home"] #app .clinical-expertise-note .expertise-copy p {
+  font-size:1rem;
+  line-height:1.65;
+  margin:0 0 12px!important;
+  text-align:left!important;
+}
+body[data-page="home"] #app .clinical-expertise-note .expertise-copy p:last-child {
+  margin-bottom:0!important;
+}
+@media(max-width:1050px) {
+  body[data-page="home"] #app .specialist-wrap .specialist-grid.specialist-grid-five {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  body[data-page="home"] #app .specialist-grid-five > .specialist-card,
+  body[data-page="home"] #app .specialist-grid-five > .specialist-card:nth-last-child(-n+2) {
+    grid-column:auto;
+  }
+  body[data-page="home"] #app .specialist-grid-five > .specialist-card:last-child {
+    grid-column:1/-1;
+  }
+}
+@media(max-width:700px) {
+  body[data-page="home"] #app .specialist-wrap .specialist-grid.specialist-grid-five {
+    grid-template-columns:1fr!important;
+  }
+  body[data-page="home"] #app .clinicians-home .clinical-expertise-note {
+    grid-template-columns:1fr;
+    gap:18px;
+    padding:22px;
+    margin:24px auto 18px;
+  }
+  body[data-page="home"] #app .clinical-expertise-note .expertise-heading {
+    padding-left:14px;
+  }
+}
