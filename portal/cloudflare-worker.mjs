@@ -153,7 +153,7 @@ export default {async fetch(req,env){
    const f=await body(req),address=(f.get('email')||'').trim().toLowerCase();
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)||address.length>254)return response(400,form('Enter a valid email address.'));
    if(await accountAddressAllowed(env.WORKSPACE_DB,secret,address))await requestAccountEmail(env,address,portalMode==='agency'?'agency':'client');
-   return response(200,accountScreen(page,'Check your inbox','If your email is registered and authorised, a secure link will be sent shortly. Check your spam folder too.','<p>Allow a few minutes before requesting another link. If you still need help, contact Promovo.</p><a class="btn" href="'+base+'">Return to sign in</a>'));
+   return response(200,accountScreen(page,'Check your inbox',creating?'If your email address has been authorised for access to this SiteAdmin workspace, you will receive an email with a secure link to create your account.':'If your email address has been authorised for access to this SiteAdmin workspace, you will receive an email with a secure link to reset your password.','<p>Please check your inbox and junk folder. If you have not received an email, contact Promovo to check your access.</p><a class="btn" href="'+base+'">Return to sign in</a>'));
   }
   if((path===base+'/accept-invite'&&portalMode==='client'||path===base+'/reset-password')&&centralConfigured(env)&&env.WORKSPACE_DB){
    const invite=path===base+'/accept-invite',type=invite?'invite':'recovery';
