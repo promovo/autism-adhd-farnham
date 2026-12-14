@@ -75,7 +75,7 @@ for(const route of [...routes,...aliases,'/siteadmin']){
    if(!routeContent[route])throw Error('Missing prerendered content '+route);
    html=html.replace('<head>','<head><script id="promovo-analytics-consent">'+consentScript+'</script>');
    html=html.replace(/<main id="app">[\s\S]*?<\/main>/,()=>'<main id="app">'+routeContent[route]+'</main>');
-   html=html.replace(/(\/(?:app[1-4]\.js|styles\.css|portrait-polish\.(?:css|js)|client-review-nov23\.css|navigation-review\.js)\?v=)[^"']+/g,'$120261209speed1');
+   html=html.replace(/(\/(?:app[1-4]\.js|styles\.css|portrait-polish\.(?:css|js)|client-review-nov23\.css|navigation-review\.js)\?v=)[^"']+/g,'$120261214home2');
  }
  await mkdir(join(out,route.slice(1)),{recursive:true});
  await writeFile(join(out,path),route==='/siteadmin'?html:carouselSizes(localise(optimise(alignAbsolute(alignLinks(updateSearchCopy(html,route)))),{html:true})));
