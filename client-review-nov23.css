@@ -3266,7 +3266,7 @@ body footer.footer > div:not(.footer-bottom){
   padding-top:0!important;
 }
 body footer.footer > div:not(.footer-brand-block):not(.footer-bottom) > strong{
-  margin:0 0 7px!important;
+  margin:0 0 18px!important;
 }
 body footer.footer > div:not(.footer-brand-block):not(.footer-bottom) > a,
 body footer.footer > div:not(.footer-brand-block):not(.footer-bottom) > span{
@@ -3329,3 +3329,9 @@ body footer.footer > .footer-brand-block{padding-top:12px!important;}
 /* Align visible logo artwork with the brand copy, compensating for the SVG's 24/690 left inset. */
 body footer.footer .footer-brand-block .footer-logo-svg{transform:translateX(-3.48%);}
 body footer.footer .footer-brand-block > a.footer-brand{font-family:'DM Sans',Arial,sans-serif!important;font-size:14px!important;font-weight:600!important;letter-spacing:.075em!important;text-transform:uppercase!important;line-height:1.4!important;}
+
+/* Separate footer headings from their content with a consistent 18px gap. */
+body footer.footer .footer-brand-block > a.footer-brand{display:block!important;margin:0 0 18px!important;}
+body footer.footer .footer-brand-block > .footer-brand-continuity{margin-top:0!important;}
+body footer.footer > div:not(.footer-brand-block):not(.footer-bottom):not(.footer-regulatory-row) > strong + a{margin-top:0!important;}
+body footer.footer .footer-regulatory-row > div:first-child > strong{display:block;margin-bottom:12px!important;}
