@@ -3307,3 +3307,6 @@ body footer.footer .footer-bottom{
     justify-content:flex-start!important;
   }
 }
+
+/* Offset the clinic brand within the compact footer without adding global padding. */
+body footer.footer > .footer-brand-block{padding-top:12px!important;}
