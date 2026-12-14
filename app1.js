@@ -32,7 +32,7 @@ const home=`
   </div>
   <div class="soft-panel" style="margin-top:24px"><div class="eyebrow">Specialist early-years pathway</div><h3>Autism assessments from age two</h3><p>Our under-five pathway for ages 2–4 includes an in-house consultant neurodevelopmental paediatrician and highly specialist speech and language therapist. ADHD and combined assessments are available from age five.</p><a class="btn" href="/autism-assessment-under-fives" data-link>Explore under-five autism assessments</a></div><div class="pathway-extra-actions cta-row" aria-label="Combined assessment pathways">
     <a class="btn" href="/combined-adult-autism-adhd-assessment" data-link>Combined Adult Autism &amp; ADHD Assessment</a>
-    <a class="btn btn-outline" href="/combined-child-autism-adhd-assessment" data-link>Combined Child Autism &amp; ADHD Assessment</a>
+    <a class="btn btn-outline" href="/combined-child-autism-adhd-assessment" data-link>Combined Child Autism &amp; ADHD Assessment (Age 5+)</a>
   </div>
 </section>
 
@@ -101,7 +101,7 @@ const home=`
     <div class="local-reach-copy">
       <div class="eyebrow">Local, face-to-face assessments</div>
       <h2>Autism &amp; ADHD assessments in Farnham, Surrey</h2>
-      <p>Our clinic is at <strong>The Annexe, 3 Leigh Lane, Farnham, GU9 8HP</strong>. We welcome adults, children and young people from across the UK, including <a href="/autism-adhd-assessments-surrey" data-link>Surrey</a> and <a href="/autism-adhd-assessments-hampshire" data-link>North Hampshire</a>, including Guildford, Godalming, Aldershot, Farnborough, Fleet, Haslemere and Woking.</p>
+      <p>Our clinic is at <strong>The Annexe, 3 Leigh Lane, Farnham, GU9 8HP</strong>. We welcome adults, children and young people from across the UK, including clients from <a href="/autism-adhd-assessments-surrey" data-link>Surrey</a> and <a href="/autism-adhd-assessments-hampshire" data-link>North Hampshire</a>, including Guildford, Godalming, Aldershot, Farnborough, Fleet, Haslemere and Woking.</p>
       <p>Each assessment follows the relevant clinical pathway and includes at least one face-to-face appointment at our Farnham clinic.</p>
       <div class="local-reach-actions">
         <a class="btn" href="/adult-assessments" data-link>Adult Assessments</a>
@@ -114,7 +114,7 @@ const home=`
       <h3>Easy to find in South Farnham</h3>
       <p>The Annexe, 3 Leigh Lane<br>Farnham, Surrey GU9 8HP</p>
       <p>On-site parking and a calm, homely setting. Let us know if you have access or sensory needs before attending.</p>
-      <a class="inline" href="https://share.google/MRKA1njH1vPKj84og" target="_blank" rel="noopener">View Farnham clinic on Google Maps</a>
+      <a class="inline" href="https://www.google.com/maps/search/?api=1&query=Autism%20Assessments%20Farnham&query_place_id=ChIJI6on1B0tdEgRGyBduzPQizM" target="_blank" rel="noopener">View Farnham clinic on Google Maps</a>
     </div>
     <p class="local-reach-medication-note">We assess ADHD but do not currently prescribe medication. Where appropriate, our clinicians can signpost to trusted independent private prescribers.</p>
   </div>
