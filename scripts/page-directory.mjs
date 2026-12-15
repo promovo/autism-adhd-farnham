@@ -31,7 +31,7 @@ export const pageGroups=[
     ]
   ],
   [
-    "Adult assessment pathways",
+    "Adult autism & ADHD assessment pathways",
     [
       [
         "/adult-assessments",
@@ -52,7 +52,7 @@ export const pageGroups=[
     ]
   ],
   [
-    "Child and early years assessment pathways",
+    "Child autism, ADHD & early years assessments",
     [
       [
         "/child-young-person-assessments",
@@ -215,6 +215,7 @@ const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;
 const publicPath=p=>p==='/'?'/':p.replace(/\/+$/,'')+'/';
 export function inventory(paths,meta,noindex=[]){
  const lookup=new Map(pageGroups.flatMap(([group,pages])=>pages.map(([p,label])=>[p,{label,group}])));
+ lookup.set('/blog',{label:'News & articles',group:'Specialist support and resources'});
  lookup.set('/sitemap',{label:'Website sitemap',group:'Enquiries and website information'});
  return paths.map(path=>{
    const info=lookup.get(path)||{label:meta[path]?.title||path,group:'Other website pages'};
@@ -223,5 +224,6 @@ export function inventory(paths,meta,noindex=[]){
 }
 export function directoryHTML(rows){
  const names=[...pageGroups.map(x=>x[0]),'Other website pages'];
- return '<section class="page-hero"><div class="breadcrumbs"><a href="/" data-link>Home</a> / Sitemap</div><div class="eyebrow">Autism &amp; ADHD Assessments Farnham</div><h1>Website Sitemap</h1><p>Find assessment pathways, specialist support, clinic information and local pages across Surrey, Hampshire, neighbouring counties and the wider UK.</p></section><section class="section sitemap-directory"><div class="section-lead"><div class="eyebrow">Explore our website</div><h2>Find the information you need</h2><p>All face-to-face assessment appointments take place at our clinic in Farnham, Surrey. Use this directory to find the right service or information.</p></div><div class="sitemap-directory-grid">'+names.map(group=>{const items=rows.filter(p=>p.group===group&&p.path!=='/sitemap');if(!items.length)return '';return '<section class="sitemap-group"><h2>'+escapeHtml(group)+'</h2><ul>'+items.map(p=>'<li><a href="'+escapeHtml(p.url)+'" data-link>'+escapeHtml(p.label)+'</a><p>'+escapeHtml(p.description)+'</p>'+(p.lastUpdated?'<small>Last updated <time datetime="'+p.lastUpdated+'">'+new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(p.lastUpdated+'T00:00:00Z'))+'</time></small>':'')+'</li>').join('')+'</ul></section>'}).join('')+'</div><p class="sitemap-note">Dates are shown where a substantive page update has been recorded. For search engines: <a href="/sitemap.xml">XML sitemap</a> · <a href="/image-sitemap.xml">Image sitemap</a>.</p></section>';
+ const all=rows.length,eligible=rows.filter(p=>p.indexable).length;
+ return '<section class="page-hero"><div class="breadcrumbs"><a href="/" data-link>Home</a> / Sitemap</div><div class="eyebrow">Autism &amp; ADHD Assessments Farnham</div><h1>Autism &amp; ADHD Assessments Farnham — Website Sitemap</h1><p>Find private autism and ADHD assessment pathways, specialist support, clinic information and local service-area guides across Surrey, Hampshire and the UK.</p></section><section class="section sitemap-directory"><div class="section-lead"><div class="eyebrow">Explore our website</div><h2>Explore all assessment, support and location pages</h2><p>All face-to-face appointments take place at our Farnham, Surrey clinic.</p><div class="sitemap-count" data-base-count="'+all+'" data-base-indexable="'+eligible+'"><strong id="sitemap-total">'+all+'</strong> public website pages · <span id="sitemap-eligible">'+eligible+'</span> eligible for search indexing <small>Includes enquiry pages, the news directory and this sitemap. Excludes private workspaces, redirects and files.</small></div></div><div class="sitemap-directory-grid">'+names.map(group=>{const items=rows.filter(p=>p.group===group);if(!items.length)return '';return '<section class="sitemap-group"><h2>'+escapeHtml(group)+'</h2><ul>'+items.map(p=>'<li data-directory-page="'+escapeHtml(p.path)+'"><a href="'+escapeHtml(p.url)+'" data-link>'+escapeHtml(p.path.startsWith('/autism-adhd-assessments-')?(p.path.endsWith('-uk')?'Assessments for visitors across the UK':'Autism & ADHD assessments for '+p.label+' clients'):p.label+(p.path==='/sitemap'?' (this page)':''))+'</a><p>'+escapeHtml(p.description)+'</p>'+(p.lastUpdated?'<small>Last updated <time datetime="'+p.lastUpdated+'">'+new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(p.lastUpdated+'T00:00:00Z'))+'</time></small>':'')+'</li>').join('')+'</ul></section>'}).join('')+'<section id="sitemap-published-articles" class="sitemap-group" hidden><h2>Published autism &amp; ADHD articles</h2><ul id="sitemap-article-list"></ul></section></div><p class="sitemap-note">Dates are shown where a substantive page update has been recorded. For search engines: <a href="/sitemap.xml">XML sitemap</a> · <a href="/image-sitemap.xml">Image sitemap</a>.</p></section>';
 }

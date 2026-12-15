@@ -78,7 +78,7 @@ function setProperty(property,content){
 function buildSeoGraph(data,html){
   const isSpeechService=data.canonical==='/ehcp-expert-witness-reports';
   const providerId=liveOrigin+(isSpeechService?'/ehcp-expert-witness-reports#service':'/#clinic');
-  const areas=['United Kingdom','Farnham','Guildford','Godalming','Haslemere','Woking','Aldershot','Farnborough','Fleet','Surrey','North Hampshire'];
+  const areas=['United Kingdom','South East England','Farnham','Surrey','North Hampshire','Berkshire','West Sussex','South West London','Guildford','Godalming','Haslemere','Woking','Camberley','Aldershot','Farnborough','Fleet','Basingstoke','Alton','Winchester','Petersfield','Reading','Bracknell','Chichester'];
   const graph=[
     {'@type':isSpeechService?'ProfessionalService':'MedicalClinic','@id':providerId,name:isSpeechService?'Speech Therapy Farnham':'Autism & ADHD Assessments Farnham',url:isSpeechService?liveOrigin+'/ehcp-expert-witness-reports':liveOrigin+'/',telephone:'+44 7387 697876',email:isSpeechService?'speechtherapyfarnham@gmail.com':'lisa@autismassessmentsfarnham.co.uk',address:{'@type':'PostalAddress',streetAddress:'The Annexe, 3 Leigh Lane',postalCode:'GU9 8HP',addressLocality:'Farnham',addressRegion:'Surrey',addressCountry:'GB'},areaServed:areas,hasMap:'https://www.google.com/maps/search/?api=1&query=Autism%20Assessments%20Farnham&query_place_id=ChIJI6on1B0tdEgRGyBduzPQizM',logo:isSpeechService?'https://static.wixstatic.com/media/1e4c48_a7551843cc234d0f9cf207effe2b11f9~mv2.png':'https://static.wixstatic.com/media/1e4c48_6e4874f00b294c42add7876f8644f89b~mv2.png'},
     {'@type':'WebSite','@id':liveOrigin+'/#website',url:liveOrigin+'/',name:'Autism & ADHD Assessments Farnham'},
@@ -104,6 +104,7 @@ function buildSeoGraph(data,html){
     Object.assign(graph[0],{legalName:'Autism Assessments Farnham Ltd',alternateName:'Autism Assessments Farnham',sameAs:['https://www.autism.org.uk/autism-services-directory/autism-assessments-farnham','https://www.autismcentral.nhs.uk/directory/service/autism-assessments-farnham'],hasOfferCatalog:{'@type':'OfferCatalog',name:'Private neurodevelopmental assessments',itemListElement:Object.entries(serviceRoutes).map(([path,name])=>({'@type':'Offer',itemOffered:{'@type':'Service',name,url:liveOrigin+path}}))}});
   }
   if(data.canonical==='/') graph.splice(3,1);
+  if(data.canonical==='/sitemap')graph[2]['@type']='CollectionPage';
   if(serviceRoutes[data.canonical]){
     const svc=graph.find(x=>x['@type']==='Service');
     svc['@id']=liveOrigin+data.canonical+'#assessment';
@@ -113,7 +114,7 @@ function buildSeoGraph(data,html){
   const plain=s=>s.replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim();
   if(data.canonical==='/faq'||data.canonical.startsWith('/autism-adhd-assessments-')){
     const questions=[...html.matchAll(/<details(?:\s[^>]*)?><summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)].map(m=>({'@type':'Question',name:plain(m[1]),acceptedAnswer:{'@type':'Answer',text:plain(m[2])}}));
-    if(questions.length)graph.push({'@type':'FAQPage','@id':liveOrigin+data.canonical+'#webpage',mainEntity:questions});
+    if(questions.length){graph[2]['@type']=['WebPage','FAQPage'];graph[2].mainEntity=questions;}
   }
   const lisaId=liveOrigin+'/lisa-mayatt/#person';
   const lisaImage=liveOrigin+'/images/clinicians/lisa-mayatt.webp';

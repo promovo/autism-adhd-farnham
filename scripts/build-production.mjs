@@ -14,8 +14,8 @@ await mkdir(out,{recursive:true});
 const {locationPages}=await import('./location-pages.mjs');
 const {inventory,directoryHTML,pageDates}=await import('./page-directory.mjs');
 const directoryPath='/sitemap';
-const directoryTitle='Website Sitemap | Autism & ADHD Assessments Farnham';
-const directoryDescription='Explore all autism and ADHD assessment pathways, local service areas, specialist support, fees and clinic information at Autism Assessments Farnham.';
+const directoryTitle='Autism & ADHD Assessments Farnham | Website Sitemap';
+const directoryDescription='Find every public autism and ADHD assessment, specialist support, clinic and UK location page in the Autism Assessments Farnham website directory.';
 const newLocationPaths=Object.keys(locationPages).filter(p=>!['/autism-adhd-assessments-surrey','/autism-adhd-assessments-hampshire'].includes(p));
 const profilePath='/lisa-mayatt';
 const profileTitle="Lisa Mayatt | Founder & Clinical Director | Autism Assessments Farnham";
@@ -79,8 +79,10 @@ const a4WithProfile=a4WithAccessibility.replace('const seoMeta={','routes['+JSON
 const a4WithLocations=a4WithProfile.replace('const seoMeta={','Object.assign(routes,'+JSON.stringify(Object.fromEntries(Object.entries(locationPages).map(([p,v])=>[p,v.main])))+');\nconst seoMeta={\n'+Object.entries(locationPages).filter(([p])=>newLocationPaths.includes(p)).map(([p,v])=>JSON.stringify(p)+':'+JSON.stringify({title:v.title,description:v.description,canonical:p})).join(',\n')+',');
 const prefix=a4WithLocations.slice(0,a4WithLocations.indexOf('function setMeta('));
 const rawMeta=new Function([a1,a2,a3,prefix,'return seoMeta;'].join('\n'))();
-const pageInventory=inventory(routes,{...rawMeta,...searchCopy},nonIndexable);
+const pageInventory=inventory([...routes,'/blog'],{...rawMeta,...searchCopy,'/blog':{title:'News & articles | Autism & ADHD Farnham',description:'Information and updates from Autism & ADHD Assessments Farnham.'}},[...nonIndexable,'/blog']);
 const directoryMain=directoryHTML(pageInventory);
+const listed=[...directoryMain.matchAll(/data-directory-page="([^"]+)"/g)].map(x=>x[1]);
+if(listed.length!==pageInventory.length||new Set(listed).size!==listed.length||pageInventory.some(p=>!listed.includes(p.path)))throw Error('HTML sitemap inventory mismatch');
 const a4WithDirectory=a4WithLocations.replace('const seoMeta={','routes['+JSON.stringify(directoryPath)+']='+JSON.stringify(directoryMain)+';\nconst seoMeta={\n'+JSON.stringify(directoryPath)+':'+JSON.stringify({title:directoryTitle,description:directoryDescription,canonical:directoryPath})+',');
 const routeContent=new Function([a1,a2,a3,a4WithDirectory.slice(0,a4WithDirectory.indexOf('function setMeta(')),'return routes;'].join('\n'))();
 await writeFile('portal/generated-page-inventory.json',JSON.stringify(pageInventory));
@@ -139,7 +141,7 @@ for(const route of [...routes,...aliases,'/siteadmin']){
    if(!routeContent[route])throw Error('Missing prerendered content '+route);
    html=html.replace('<head>','<head><script id="promovo-analytics-consent">'+consentScript+'</script>');
    html=html.replace(/<main id="app">[\s\S]*?<\/main>/,()=>'<main id="app">'+routeContent[route]+'</main>');
-   if(route===directoryPath||route===profilePath||route==='/our-team'||route==='/'){
+   if(route===directoryPath||route===profilePath||route==='/our-team'||route==='/'||Object.hasOwn(locationPages,route)){
      const oldGraph=html.match(/<script[^>]*id="seo-schema"[^>]*>([\s\S]*?)<\/script>/)?.[1];
      const web=oldGraph?JSON.parse(oldGraph)['@graph']?.find(x=>x['@type']==='WebPage'):null;
      const info=searchCopy[route]||{title:web?.name||'Meet the clinical team | Autism Assessments Farnham',description:web?.description||'Meet our multidisciplinary clinical team.'};
@@ -193,7 +195,7 @@ const redirectLines=[...routes.filter(route=>route!=='/').map(route=>route+' '+p
 await writeFile(join(out,'_redirects'),redirectLines.join('\n')+'\n');
 // Prevent internal review notes from reaching any canonical page or browser-rendered route.
 const internalReview=/(?:remain subject to clinical approval|clinically approved before launch|New clinician coming soon|Details to follow|current information states that ADHD assessment|DEVELOPMENT PREVIEW)/i;
-const knownRoutes=new Set([...routes,...aliases,'/siteadmin']);
+const knownRoutes=new Set([...routes,...aliases,'/siteadmin','/blog']);
 const issues=[];
 for(const route of routes){
  const h=await readFile(join(out,route.slice(1),'index.html'),'utf8');
@@ -261,7 +263,7 @@ console.log('Media QA: all published content images are local; responsive varian
 
 // Only these private routes invoke Pages Functions; public assets stay static.
 execFileSync(process.execPath,['scripts/build-admin-cloudflare.mjs','--main-site'],{stdio:'inherit'});
-await writeFile(join(out,'_routes.json'),JSON.stringify({version:1,include:['/siteadmin','/siteadmin/*','/promovo-admin','/promovo-admin/*','/blog','/blog/*','/social-media/*'],exclude:[]}));
+await writeFile(join(out,'_routes.json'),JSON.stringify({version:1,include:['/siteadmin','/siteadmin/*','/promovo-admin','/promovo-admin/*','/blog','/blog/*','/sitemap','/sitemap/','/social-media/*'],exclude:[]}));
 await writeFile(join(out,'.assetsignore'),'/_routes.json\n');
 await cp('240edd128af343f4a312141fd5579280.txt',join(out,'240edd128af343f4a312141fd5579280.txt'));
 await writeFile(join(out,'site-release.txt'),(process.env.CF_PAGES_COMMIT_SHA||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim())+'\n');
