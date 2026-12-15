@@ -3444,20 +3444,24 @@ body[data-review-path^="/autism-adhd-assessments-"] #app .location-clinic > .edi
 }
 
 /* Public HTML sitemap – a navigable page directory, not a keyword list. */
-body[data-review-path="/sitemap"] #app .sitemap-directory{padding:clamp(36px,4.5vw,68px) clamp(18px,4vw,64px)!important;background:#E2ECDA!important;}
+body[data-review-path="/sitemap"] #app .sitemap-directory{padding:clamp(24px,3.5vw,48px) clamp(18px,3.2vw,64px) clamp(34px,4.4vw,58px)!important;background:#C7DDBE!important;}
 body[data-review-path="/sitemap"] #app .sitemap-directory > .section-lead{max-width:900px!important;margin:0 auto 30px!important;text-align:center!important;}
-body[data-review-path="/sitemap"] #app .sitemap-directory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start;max-width:1450px;margin:0 auto;}
-body[data-review-path="/sitemap"] #app .sitemap-group{background:#FDF9F3!important;padding:clamp(20px,2.4vw,34px);border:1px solid rgba(41,75,59,.16);border-radius:14px;box-shadow:0 4px 16px rgba(41,75,59,.06);min-width:0;}
-body[data-review-path="/sitemap"] #app .sitemap-group h2{font-family:Outfit,'DM Sans',sans-serif!important;font-size:clamp(1.4rem,2vw,1.85rem)!important;color:#102E20!important;font-weight:500!important;line-height:1.25!important;margin:0 0 14px!important;padding:0 0 12px;border-bottom:1px solid rgba(41,75,59,.18);}
+body[data-review-path="/sitemap"] #app .sitemap-directory-grid{display:flex;flex-direction:column;gap:20px;align-items:stretch;width:100%;max-width:1600px;margin:0 auto;}
+body[data-review-path="/sitemap"] #app .sitemap-group{box-sizing:border-box;width:100%;background:#FDF9F3!important;padding:clamp(22px,2.6vw,38px) clamp(22px,3vw,48px);border:1px solid rgba(54,79,55,.19);border-radius:14px;box-shadow:0 5px 16px rgba(24,57,39,.075);min-width:0;}
+body[data-review-path="/sitemap"] #app .sitemap-group h2{font-family:Outfit,'DM Sans',sans-serif!important;font-size:clamp(1.45rem,2.2vw,2.1rem)!important;color:#102E20!important;font-weight:600!important;line-height:1.25!important;text-align:left!important;margin:0 0 13px!important;padding:0 0 12px;border-bottom:1px solid rgba(56,89,61,.22);}
 body[data-review-path="/sitemap"] #app .sitemap-group ul{list-style:none;padding:0!important;margin:0!important;}
 body[data-review-path="/sitemap"] #app .sitemap-group li{padding:14px 0;border-bottom:1px solid rgba(41,75,59,.13);}
 body[data-review-path="/sitemap"] #app .sitemap-group li:last-child{border-bottom:0;padding-bottom:0;}
-body[data-review-path="/sitemap"] #app .sitemap-group li a{font-family:'DM Sans',Arial,sans-serif!important;font-size:17px!important;font-weight:700;color:#294B3B!important;text-decoration:underline;text-underline-offset:3px;}
-body[data-review-path="/sitemap"] #app .sitemap-group p{font-size:15px!important;line-height:1.55!important;margin:7px 0 4px!important;color:#294B3B!important;}
+body[data-review-path="/sitemap"] #app .sitemap-group li a{font-family:'DM Sans',Arial,sans-serif!important;font-size:16px!important;font-weight:700;line-height:1.45;color:#102E20!important;text-decoration:underline;text-underline-offset:3px;}
+body[data-review-path="/sitemap"] #app .sitemap-group p{font-size:16px!important;line-height:1.65!important;max-width:1100px;margin:7px 0 4px!important;color:#294B3B!important;}
 body[data-review-path="/sitemap"] #app .sitemap-group small,body[data-review-path="/sitemap"] #app .sitemap-note{font-size:13px!important;color:#47614D!important;}
-body[data-review-path="/sitemap"] #app .sitemap-note{max-width:1450px;margin:24px auto 0!important;}
+body[data-review-path="/sitemap"] #app .sitemap-note{max-width:1600px;margin:24px auto 0!important;}
 body footer.footer .footer-bottom a.footer-sitemap-link{display:inline!important;margin-left:12px!important;text-decoration:underline!important;text-underline-offset:2px;color:#E1CFB6!important;font-size:13px!important;}
-@media(max-width:760px){body[data-review-path="/sitemap"] #app .sitemap-directory-grid{grid-template-columns:minmax(0,1fr);gap:14px;}body[data-review-path="/sitemap"] #app .sitemap-group li a{font-size:16px!important;}}
+@media(max-width:760px){body[data-review-path="/sitemap"] #app .sitemap-directory-grid{gap:14px;}body[data-review-path="/sitemap"] #app .sitemap-group{padding:22px 18px;border-radius:12px;}body[data-review-path="/sitemap"] #app .sitemap-group h2{font-size:1.42rem!important;}body[data-review-path="/sitemap"] #app .sitemap-group li a{font-size:16px!important;}body[data-review-path="/sitemap"] #app .sitemap-directory{padding-inline:14px!important;}}
+
+body[data-review-path="/sitemap"] #app .sitemap-group:nth-child(odd){background:#E2ECDA!important;}
+body[data-review-path="/sitemap"] #app .sitemap-group[hidden]{display:none!important;}
+body[data-review-path="/sitemap"] #app .sitemap-group a:focus-visible{outline:2px solid #294B3B;outline-offset:4px;}
 
 /* Sitemap count: readable summary, same design system and accessible contrast. */
 body[data-review-path="/sitemap"] #app .sitemap-count{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:6px;font-size:16px;line-height:1.5;margin:24px auto 0;padding:16px 20px;background:#FDF9F3;border:1px solid rgba(41,75,59,.18);border-radius:12px;max-width:720px;color:#294B3B;}
