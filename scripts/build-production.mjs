@@ -105,20 +105,11 @@ const menuRuntimeStart=a4WithDirectory.indexOf("const menuToggle=document.queryS
 const menuRuntimeEnd=a4WithDirectory.indexOf('window.onpopstate=',menuRuntimeStart);
 const carouselRuntimeStart=a4WithDirectory.indexOf('/* clinician-carousel-arrow delegated controls */');
 if([homeRuntimeStart,homeRuntimeEnd,menuRuntimeStart,menuRuntimeEnd,carouselRuntimeStart].some(n=>n<0))throw Error('Homepage interaction extraction failed');
+// Only event-driven behaviour remains at runtime. Initial appearance is built into HTML.
 const homeRuntime=[
  "'use strict';",
- a4WithDirectory.slice(homeRuntimeStart,homeRuntimeEnd),
- a4WithDirectory.slice(menuRuntimeStart,menuRuntimeEnd),
- a4WithDirectory.slice(carouselRuntimeStart),
- `// Preserve the existing home layout and native links without any route rerender.
- const footer=document.querySelector('footer.footer');
- const local=document.querySelector('#app > .local-reach-section');
- if(local&&footer)footer.before(local);
- const reviews=document.querySelector('.google-reviews-section');
- if(reviews){reviews.style.setProperty('background','#E2ECDA','important');reviews.style.setProperty('border-top','0','important');}
- const footerAddress=[...document.querySelectorAll('footer.footer span')].find(el=>el.textContent.trim()==='South Farnham, Surrey');
- if(footerAddress){const link=document.createElement('a');link.href='https://www.google.com/maps/search/?api=1&query=Autism%20Assessments%20Farnham&query_place_id=ChIJI6on1B0tdEgRGyBduzPQizM';link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','The Annexe, 3 Leigh Lane, Farnham, Surrey GU9 8HP — view on Google Maps');link.innerHTML='The Annexe, 3 Leigh Lane<br>Farnham, Surrey GU9 8HP';footerAddress.replaceWith(link);}
- wireBrandButtons();`
+ a4WithDirectory.slice(menuRuntimeStart,menuRuntimeEnd).split('// Account for the sticky header')[0],
+ a4WithDirectory.slice(carouselRuntimeStart)
 ].join('\n');
 new Function(homeRuntime);
 await writeFile(join(out,'home-interactions.js'),homeRuntime);
@@ -198,6 +189,19 @@ for(const route of [...routes,...aliases,'/siteadmin']){
      html=html.replace(/(<a class="clinician-card[^"]*"[^>]*>\s*)(<img\b[^>]*>)/g,'$1<span class="portrait-frame">$2</span>');
      // Static wrappers already fulfil the portrait script's sole purpose on home.
      if(html.includes('class="portrait-frame"'))html=html.replace(/<script\s+src="\/portrait-polish\.js[^"]*"[^>]*><\/script>/g,'');
+   }
+   // Emit the final homepage DOM without requiring a post-load rearrangement.
+   if(route==='/'){
+     const local=html.match(/<section\b[^>]*class="[^"]*\blocal-reach-section\b[^"]*"[^>]*>[\s\S]*?<\/section>/i);
+     if(local){html=html.replace(local[0],'').replace('<footer class="footer">',()=>local[0]+'<footer class="footer">');}
+     html=html.replace(/(<footer class="footer">[\s\S]*?<\/footer>)/,footer=>footer.replace(/<span>\s*South Farnham, Surrey\s*<\/span>/,'<a href="https://www.google.com/maps/search/?api=1&amp;query=Autism%20Assessments%20Farnham&amp;query_place_id=ChIJI6on1B0tdEgRGyBduzPQizM" target="_blank" rel="noopener noreferrer" aria-label="The Annexe, 3 Leigh Lane, Farnham, Surrey GU9 8HP — view on Google Maps">The Annexe, 3 Leigh Lane<br>Farnham, Surrey GU9 8HP</a>'));
+     // Preserve the precise approved button styles without applying thousands of CSSOM writes after load.
+     const buttonStyle="background:var(--home-cta-bg,#C29A1A)!important;background-color:var(--home-cta-bg,#C29A1A)!important;border-color:var(--home-cta-bg,#C29A1A)!important;color:#102E20!important;font-family:DM Sans,Arial,sans-serif!important;font-size:13px!important;font-weight:700!important;font-style:normal!important;letter-spacing:.065em!important;line-height:1.35!important;text-transform:uppercase!important;box-shadow:var(--home-cta-shadow,0 3px 10px rgba(35,66,45,.10))!important;transform:var(--home-cta-transform,translateY(0))!important";
+     html=html.replace(/<(?:a|button)\b[^>]*>/gi,tag=>{
+       if(!/\bclass="[^"]*\bbtn\b[^"]*"/.test(tag))return tag;
+       if(/\bstyle="/.test(tag))return tag.replace(/style="([^"]*)"/,(_,old)=>'style="'+old.replace(/;?$/,';')+buttonStyle+'"');
+       return tag.replace(/>$/,' style="'+buttonStyle+'">');
+     });
    }
    // The live homepage needs only its own interactions; all other routes remain unchanged.
    if(route==='/'){
