@@ -85,6 +85,31 @@ const directoryMain=directoryHTML(pageInventory);
 const listed=[...directoryMain.matchAll(/data-directory-page="([^"]+)"/g)].map(x=>x[1]);
 if(listed.length!==pageInventory.length||new Set(listed).size!==listed.length||pageInventory.some(p=>!listed.includes(p.path)))throw Error('HTML sitemap inventory mismatch');
 const a4WithDirectory=a4WithLocations.replace('const seoMeta={','routes['+JSON.stringify(directoryPath)+']='+JSON.stringify(directoryMain)+';\nconst seoMeta={\n'+JSON.stringify(directoryPath)+':'+JSON.stringify({title:directoryTitle,description:directoryDescription,canonical:directoryPath})+',');
+// Production homepage is already fully prerendered. Do not download or execute
+// the route database or SPA renderer for a document which uses native links.
+const homeRuntimeStart=a4WithDirectory.indexOf('function wireBrandButtons(){');
+const homeRuntimeEnd=a4WithDirectory.indexOf('/* Clinical service terms',homeRuntimeStart);
+const menuRuntimeStart=a4WithDirectory.indexOf("const menuToggle=document.querySelector('.menu-toggle');");
+const menuRuntimeEnd=a4WithDirectory.indexOf('window.onpopstate=',menuRuntimeStart);
+const carouselRuntimeStart=a4WithDirectory.indexOf('/* clinician-carousel-arrow delegated controls */');
+if([homeRuntimeStart,homeRuntimeEnd,menuRuntimeStart,menuRuntimeEnd,carouselRuntimeStart].some(n=>n<0))throw Error('Homepage interaction extraction failed');
+const homeRuntime=[
+ "'use strict';",
+ a4WithDirectory.slice(homeRuntimeStart,homeRuntimeEnd),
+ a4WithDirectory.slice(menuRuntimeStart,menuRuntimeEnd),
+ a4WithDirectory.slice(carouselRuntimeStart),
+ `// Preserve the existing home layout and native links without any route rerender.
+ const footer=document.querySelector('footer.footer');
+ const local=document.querySelector('#app > .local-reach-section');
+ if(local&&footer)footer.before(local);
+ const reviews=document.querySelector('.google-reviews-section');
+ if(reviews){reviews.style.setProperty('background','#E2ECDA','important');reviews.style.setProperty('border-top','0','important');}
+ const footerAddress=[...document.querySelectorAll('footer.footer span')].find(el=>el.textContent.trim()==='South Farnham, Surrey');
+ if(footerAddress){const link=document.createElement('a');link.href='https://www.google.com/maps/search/?api=1&query=Autism%20Assessments%20Farnham&query_place_id=ChIJI6on1B0tdEgRGyBduzPQizM';link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','View our clinic Google Business Profile');link.innerHTML='The Annexe, 3 Leigh Lane<br>Farnham, Surrey GU9 8HP';footerAddress.replaceWith(link);}
+ wireBrandButtons();`
+].join('\n');
+new Function(homeRuntime);
+await writeFile(join(out,'home-interactions.js'),homeRuntime);
 const routeContent=new Function([a1,a2,a3,a4WithDirectory.slice(0,a4WithDirectory.indexOf('function setMeta(')),'return routes;'].join('\n'))();
 await writeFile('portal/generated-page-inventory.json',JSON.stringify(pageInventory));
 const schemaFunction=a4WithLocations.slice(a4WithLocations.indexOf('function buildSeoGraph('),a4WithLocations.indexOf('function updateSeo('));
@@ -154,6 +179,14 @@ for(const route of [...routes,...aliases,'/siteadmin']){
      const graph=makeProfileGraph({...info,canonical:route},routeContent[route]);
      html=html.replace(/(<script[^>]*id="seo-schema"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,z)=>a+JSON.stringify(graph)+z);
      if(route===profilePath)html=html.replace(/(<meta property="og:image" content=")[^"]+(")/,(_,a,z)=>a+canonical+'/images/clinicians/lisa-mayatt.webp'+z);
+   }
+   // The live homepage needs only its own interactions; all other routes remain unchanged.
+   if(route==='/'){
+     html=html.replace(/<script\s+src="\/app[1-4]\.js[^"]*"[^>]*><\/script>/g,'');
+     html=html.replace(/(<script\s+src="\/navigation-review\.js[^>]*>)/,'<script defer src="/home-interactions.js?v='+releaseVersion+'"></script>$1');
+     if(!html.includes('/home-interactions.js?v='))throw Error('Homepage interaction script missing');
+     // These pages are native documents; no initial client navigation or route replacement.
+     if(/<script\s+src="\/app[1-4]\.js/.test(html))throw Error('Homepage route bundle still present');
    }
    // Expose the already-prioritised hero photo as a real, static image for LCP.
    // Only the first hero within main is changed. Its original colour veil remains CSS.
