@@ -3598,3 +3598,39 @@ html:has(body[data-page="home"]){scroll-padding-top:128px;}
 @media(max-width:760px){html:has(body[data-page="home"]){scroll-padding-top:67px;}}
 /* The header already has an opaque approved sage background; no backdrop rendering is needed. */
 body[data-page="home"] .site-header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+
+/* Contact page: share the Speech Therapy contact card, icon and action system. */
+body[data-page="inner"][data-review-path="/contact"] #app > .assessment-direct-contact{
+ background:#FDF9F3!important;
+}
+body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-layout{
+ display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;
+ gap:clamp(28px,5vw,76px)!important;align-items:start!important;
+ width:100%!important;max-width:1320px!important;margin:0 auto!important;box-sizing:border-box!important;text-align:left!important;
+}
+body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-copy{min-width:0;}
+body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-copy h2{
+ font-family:'Outfit',sans-serif!important;font-weight:500!important;color:#294B3B!important;line-height:1.16!important;margin:12px 0 20px!important;
+}
+body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-copy .photo-panel{
+ margin:24px 0 0!important;min-height:0!important;height:auto!important;overflow:hidden;border-radius:18px!important;
+}
+body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-copy .photo-panel img{
+ display:block;width:100%!important;height:auto!important;aspect-ratio:4/3;object-fit:cover;
+}
+body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-method + .assessment-contact-method{
+ border-top:1px solid rgba(41,75,59,.19);margin-top:24px;padding-top:24px;
+}
+body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-method .speech-contact-card-top{margin-bottom:12px;}
+body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-method .speech-contact-address{margin-bottom:14px;}
+body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-method p{margin:0 0 15px!important;overflow-wrap:anywhere;}
+body[data-page="inner"][data-review-path="/contact"] #app .assessment-start-icon{margin:0 0 14px;}
+body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-card:hover{transform:none;}
+body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-card a:focus-visible{outline:3px solid #9B7710;outline-offset:4px;}
+@media(max-width:800px){
+ body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-layout{grid-template-columns:minmax(0,1fr)!important;gap:24px!important;}
+ body[data-page="inner"][data-review-path="/contact"] #app .assessment-contact-copy .photo-panel{max-width:100%!important;}
+}
+@media(prefers-reduced-motion:reduce){
+ body #app .speech-contact-card{transition:none!important;transform:none!important;}
+}
