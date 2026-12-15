@@ -320,6 +320,7 @@ function render(path){
       // A direct important declaration is authoritative and prevents
       // incompatible adjacent bands from retaining the same shade.
       const colour=isDeepSage?'#C7DDBE':isSage?'#E2ECDA':'#FDF9F3';
+      if(band.classList.contains('woodland-card-section')){band.style.removeProperty('background');return;}
       band.style.setProperty('background',colour,'important');
     });
   }
