@@ -15,6 +15,22 @@ function compactCSS(css){
  }
  return out.trim();
 }
+
+// Remove only rules where every selector explicitly targets an inner page.
+// Preserve shared selectors and conditional at-rules.
+function homeReviewCSS(css){
+ let removed=0;
+ const result=css.replace(/(?<=^|[{}])([^{}]+)\{([^{}]*)\}/g,(rule,selector)=>{
+   const selectors=selector.trim().split(',');
+   if(selectors.every(s=>/^body\[data-page=(?:"inner"|'inner'|inner)\]/.test(s.trim()))){
+     removed++;return '';
+   }
+   return rule;
+ });
+ if(!removed)throw Error('Homepage review CSS scoping found no inner rules');
+ return result;
+}
+
 const out='dist';
 const releaseVersion=(process.env.CF_PAGES_COMMIT_SHA||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()).slice(0,12);
 const canonical='https://www.autismassessmentsfarnham.co.uk';
@@ -221,6 +237,7 @@ for(const route of [...routes,...aliases,'/siteadmin']){
  // Strip the public homepage verification label after all prerendering and media transformations.
  // Keep review publication dates and the private reporting timestamp unchanged.
  if(route==='/'){
+   outputHtml=outputHtml.replace('/client-review-nov23.css?','/home-review.css?');
    outputHtml=outputHtml.replace(/<div\b[^>]*class="[^"]*\bgoogle-review-checked\b[^"]*"[^>]*>[\s\S]*?<\/div>/gi,'');
    if(/google-review-checked|Last checked\s*(?:<[^>]+>\s*)*15 December 2026/i.test(outputHtml))throw Error('Unwanted homepage review verification label');
  }
@@ -253,6 +270,7 @@ for(const file of ['app1.js','app2.js','app3.js','app4.js','styles.css','client-
 
  if(file.endsWith('.css'))contents=Buffer.from(compactCSS(localise(contents.toString(),{css:true})));
  await writeFile(join(out,file),contents);
+ if(file==='client-review-nov23.css')await writeFile(join(out,'home-review.css'),homeReviewCSS(contents.toString()));
 }
 await cp('assets',join(out,'assets'),{recursive:true});
 for(const dir of ['images/clinicians','images/why-choose','images/site']){
@@ -279,7 +297,7 @@ for(const route of routes){
  for(const m of h.matchAll(/href="(\/[^"#?]*)/g)){
    const target=m[1].replace(/\/$/,'')||'/';
    if(target.startsWith('/images/')){await readFile(join(out,target.slice(1)));continue;}
-   if(!knownRoutes.has(target)&&!['/favicon.svg','/styles.css','/portrait-polish.css','/client-review-nov23.css','/sitemap.xml','/image-sitemap.xml'].includes(target))issues.push(route+': unknown internal link '+target);
+   if(!knownRoutes.has(target)&&!['/favicon.svg','/styles.css','/portrait-polish.css','/client-review-nov23.css','/home-review.css','/sitemap.xml','/image-sitemap.xml'].includes(target))issues.push(route+': unknown internal link '+target);
  }
 }
 for(const file of ['app1.js','app2.js','app3.js','app4.js'])if(internalReview.test(await readFile(join(out,file),'utf8')))throw Error('Internal review wording in '+file);

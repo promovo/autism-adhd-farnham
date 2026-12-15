@@ -41,9 +41,10 @@ export function localise(s,{metadata=false,css=false,html=false}={}){
   if(i>0)s=s.slice(0,i).replace(/(?<![a-z0-9.])\/images\/site\/[a-z0-9-]+\.webp/g,m=>origin+m)+s.slice(i);
   s=s.replace(/(<script\s+src="\/(?:app[1-4]|navigation-review|portrait-polish)\.js[^"]*")>/g,'$1 defer>');
   s=s.replace(/<body /,'<body data-prerendered="yes" ');
+  s=s.replace(/(<span class="brand-legacy"[^>]*>\s*<img\b)(?![^>]*\bloading=)/g,'$1 loading="lazy"');
   s=s.replace('</head>','<link rel="preload" as="image" href="/images/site/woodland-mobile.webp" media="(max-width: 760px)" fetchpriority="high"><link rel="preload" as="image" href="/images/site/woodland.webp" media="(min-width: 761px)" fetchpriority="high"></head>');
  }
  if(/(?:https?:\/\/|\/\/)(?:[^\/\s"'<>]+\.)?(?:wixstatic\.com|wixsite\.com|wix\.com)\b/i.test(s))throw Error('Wix runtime reference remains');
  return s;
 }
-export function carouselSizes(s){return s.replace(/(<a class="clinician-card[^"]*"[^>]*>\s*<img\b[^>]*?)sizes="[^"]*"/g,'$1sizes="(max-width: 760px) max(176px, calc(56vw - 48px)), (max-width: 1100px) 28vw, 19vw"')}
+export function carouselSizes(s){return s.replace(/(<a class="clinician-card[^"]*"[^>]*>\s*(?:<span class="portrait-frame">\s*)?<img\b[^>]*?)sizes="[^"]*"/g,'$1sizes="(max-width: 760px) max(176px, calc(56vw - 48px)), (max-width: 1100px) 28vw, 19vw"')}
