@@ -1,0 +1,87 @@
+name: Live Lighthouse performance audit
+on:
+  push:
+    paths:
+      - '.github/workflows/live-lighthouse.yml'
+      - 'scripts/build-production.mjs'
+      - 'scripts/localise-media.mjs'
+      - 'app*.js'
+      - 'styles.css'
+      - 'client-review-nov23.css'
+  workflow_dispatch:
+concurrency:
+  group: farnham-live-lighthouse
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Lighthouse and browser tools
+        run: npm install --no-save --no-package-lock lighthouse@13 puppeteer-core@24
+      - name: Confirm current production release
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          for i in $(seq 1 30); do
+            if [ "$(curl -fsS --max-time 10 "https://www.autismassessmentsfarnham.co.uk/site-release.txt?qa=$EXPECTED_SHA")" = "$EXPECTED_SHA" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "Expected production release not yet live"
+          exit 1
+      - name: Run independent mobile and desktop Lighthouse tests
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          mkdir -p qa/lighthouse
+          for device in mobile desktop; do
+            args=()
+            if [ "$device" = desktop ]; then args+=(--preset=desktop); fi
+            npx --no-install lighthouse 'https://www.autismassessmentsfarnham.co.uk/' "${args[@]}" --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="qa/lighthouse/$device.json" --quiet || true
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          let ok=true;
+          for (const device of ['mobile','desktop']) {
+            try{
+              const r=JSON.parse(fs.readFileSync('qa/lighthouse/'+device+'.json','utf8'));
+              const metrics=Object.fromEntries(['first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift','speed-index'].map(k=>[k,{value:r.audits[k]?.numericValue,error:r.audits[k]?.errorMessage}]));
+              const issues=Object.values(r.audits).filter(a=>a.score!==null&&a.score<1&&a.details?.type==='opportunity').map(a=>({id:a.id,title:a.title,display:a.displayValue}));
+              const summary={device,version:r.lighthouseVersion,fetchTime:r.fetchTime,finalUrl:r.finalDisplayedUrl,scores:Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score===null?null:Math.round(v.score*100)])),metrics,issues,runtimeError:r.runtimeError};
+              console.log('LIGHTHOUSE_RESULT '+JSON.stringify(summary));
+              if(r.categories.performance.score===null||!Number.isFinite(metrics['largest-contentful-paint'].value)||r.runtimeError)ok=false;
+            }catch(e){console.log('LIGHTHOUSE_ERROR '+device+' '+e.message);ok=false;}
+          }
+          if(!ok)process.exitCode=1;
+          JS
+      - name: Measure browser LCP candidates independently
+        if: always()
+        run: |
+          node --input-type=module <<'JS'
+          import puppeteer from 'puppeteer-core';
+          const browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+          try {
+            for(const device of ['mobile','desktop']){
+              const p=await browser.newPage();
+              await p.setViewport(device==='mobile'?{width:390,height:844,isMobile:true,deviceScaleFactor:1,hasTouch:true}:{width:1440,height:900,deviceScaleFactor:1});
+              await p.evaluateOnNewDocument(()=>{window.__lcp=[];new PerformanceObserver(list=>{for(const e of list.getEntries())window.__lcp.push({ms:e.startTime,size:e.size,tag:e.element?.tagName,cls:e.element?.className,url:e.url})}).observe({type:'largest-contentful-paint',buffered:true})});
+              await p.goto('https://www.autismassessmentsfarnham.co.uk/',{waitUntil:'networkidle0',timeout:30000});
+              await new Promise(r=>setTimeout(r,1500));
+              console.log('BROWSER_LCP '+JSON.stringify({device,...await p.evaluate(()=>({lcp:window.__lcp,paint:performance.getEntriesByType('paint').map(e=>({name:e.name,ms:e.startTime})),hero:document.querySelector('.hero-media img')?.currentSrc}))}));
+              await p.close();
+            }
+          }finally{await browser.close()}
+          JS
+      - name: Preserve reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: qa/lighthouse/
+          retention-days: 14
