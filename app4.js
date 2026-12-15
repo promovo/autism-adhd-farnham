@@ -195,11 +195,11 @@ function wireBrandButtons(){
     if(button.dataset.brandHoverBound==='yes') return;
     button.dataset.brandHoverBound='yes';
     const paint=(hover)=>{
-      const bg=hover?'#A98214':'#C29A1A';
+      const bg=hover?'#B58E18':'#C29A1A';
       button.style.setProperty('background',bg,'important');
       button.style.setProperty('background-color',bg,'important');
       button.style.setProperty('border-color',bg,'important');
-      button.style.setProperty('color','#FFF9E8','important');
+      button.style.setProperty('color','#102E20','important');
       button.style.setProperty('font-family',"'DM Sans',Arial,sans-serif",'important');
       button.style.setProperty('font-size','13px','important');
       button.style.setProperty('font-weight','700','important');
@@ -290,7 +290,7 @@ function render(path){
     link.href='https://www.google.com/maps/search/?api=1&query=Autism%20Assessments%20Farnham&query_place_id=ChIJI6on1B0tdEgRGyBduzPQizM';
     link.target='_blank';
     link.rel='noopener noreferrer';
-    link.setAttribute('aria-label','View our clinic Google Business Profile');
+    link.setAttribute('aria-label','The Annexe, 3 Leigh Lane, Farnham, Surrey GU9 8HP — view on Google Maps');
     link.innerHTML='The Annexe, 3 Leigh Lane<br>Farnham, Surrey GU9 8HP';
     footerAddress.replaceWith(link);
   }

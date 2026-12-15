@@ -3,6 +3,18 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {optimise} from './image-alt.mjs';
 import {localise,carouselSizes} from './localise-media.mjs';
+// Whitespace-only CSS compaction: never reorder rules, rewrite values, or drop selectors.
+function compactCSS(css){
+ const tokens=css.match(/"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\/\*[\s\S]*?\*\/|\\[\s\S]|\s+|[^\s"'\\/]+|\//g)||[];
+ let out='',space=false;
+ for(const token of tokens){
+  if(token.startsWith('/*'))continue;
+  if(/^\s+$/.test(token)){space=true;continue;}
+  if(space&&out&&!/[{;}\s]$/.test(out)&&!/^[{};,]/.test(token))out+=' ';
+  out+=token;space=false;
+ }
+ return out.trim();
+}
 const out='dist';
 const releaseVersion=(process.env.CF_PAGES_COMMIT_SHA||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()).slice(0,12);
 const canonical='https://www.autismassessmentsfarnham.co.uk';
@@ -105,7 +117,7 @@ const homeRuntime=[
  const reviews=document.querySelector('.google-reviews-section');
  if(reviews){reviews.style.setProperty('background','#E2ECDA','important');reviews.style.setProperty('border-top','0','important');}
  const footerAddress=[...document.querySelectorAll('footer.footer span')].find(el=>el.textContent.trim()==='South Farnham, Surrey');
- if(footerAddress){const link=document.createElement('a');link.href='https://www.google.com/maps/search/?api=1&query=Autism%20Assessments%20Farnham&query_place_id=ChIJI6on1B0tdEgRGyBduzPQizM';link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','View our clinic Google Business Profile');link.innerHTML='The Annexe, 3 Leigh Lane<br>Farnham, Surrey GU9 8HP';footerAddress.replaceWith(link);}
+ if(footerAddress){const link=document.createElement('a');link.href='https://www.google.com/maps/search/?api=1&query=Autism%20Assessments%20Farnham&query_place_id=ChIJI6on1B0tdEgRGyBduzPQizM';link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','The Annexe, 3 Leigh Lane, Farnham, Surrey GU9 8HP — view on Google Maps');link.innerHTML='The Annexe, 3 Leigh Lane<br>Farnham, Surrey GU9 8HP';footerAddress.replaceWith(link);}
  wireBrandButtons();`
 ].join('\n');
 new Function(homeRuntime);
@@ -180,6 +192,15 @@ for(const route of [...routes,...aliases,'/siteadmin']){
      html=html.replace(/(<script[^>]*id="seo-schema"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,z)=>a+JSON.stringify(graph)+z);
      if(route===profilePath)html=html.replace(/(<meta property="og:image" content=")[^"]+(")/,(_,a,z)=>a+canonical+'/images/clinicians/lisa-mayatt.webp'+z);
    }
+   // Accessible visible labels, semantic headings and stable portrait geometry.
+   html=html.replaceAll('aria-label="Autism &amp; ADHD Assessments Farnham home"','aria-label="Autism &amp; ADHD Farnham home"').replaceAll('aria-label="Autism & ADHD Assessments Farnham home"','aria-label="Autism &amp; ADHD Farnham home"');
+   if(route==='/'){
+     html=html.replace(/(<main id="app">)[\s\S]*?(<\/main>)/,main=>main.replace(/<h4\b/g,'<h3').replace(/<\/h4>/g,'</h3>'));
+     // Build the portrait wrappers ahead of time instead of mutating every image after paint.
+     html=html.replace(/(<a class="clinician-card[^"]*"[^>]*>\s*)(<img\b[^>]*>)/g,'$1<span class="portrait-frame">$2</span>');
+     // Static wrappers already fulfil the portrait script's sole purpose on home.
+     if(html.includes('class="portrait-frame"'))html=html.replace(/<script\s+src="\/portrait-polish\.js[^"]*"[^>]*><\/script>/g,'');
+   }
    // The live homepage needs only its own interactions; all other routes remain unchanged.
    if(route==='/'){
      html=html.replace(/<script\s+src="\/app[1-4]\.js[^"]*"[^>]*><\/script>/g,'');
@@ -221,7 +242,7 @@ for(const file of ['app1.js','app2.js','app3.js','app4.js','styles.css','client-
    contents=Buffer.from(js);
  }
 
- if(file.endsWith('.css'))contents=Buffer.from(localise(contents.toString(),{css:true}));
+ if(file.endsWith('.css'))contents=Buffer.from(compactCSS(localise(contents.toString(),{css:true})));
  await writeFile(join(out,file),contents);
 }
 await cp('assets',join(out,'assets'),{recursive:true});
