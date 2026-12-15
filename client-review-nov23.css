@@ -3814,3 +3814,18 @@ body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app .s
 @media(max-width:360px){
  :root{--public-gutter:20px;--public-header-gutter:20px;}
 }
+
+/* Desktop-only refinement: widen the content grid without changing mobile/tablet
+   margins, section spacing or intentional reading-column widths. */
+@media(min-width:1101px){
+ :root{
+  --public-content-max:1760px;
+  --public-gutter:max(clamp(34px,3vw,64px),calc((100% - var(--public-content-max))/2));
+ }
+ body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] > .google-reviews-section > .google-reviews-inner{
+  max-width:var(--public-content-max)!important;
+ }
+ body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group{
+  max-width:var(--public-content-max)!important;
+ }
+}
