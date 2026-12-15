@@ -12,6 +12,10 @@ new Function(consentScript); // fail build on syntax error
 await rm(out,{recursive:true,force:true});
 await mkdir(out,{recursive:true});
 const {locationPages}=await import('./location-pages.mjs');
+const {inventory,directoryHTML,pageDates}=await import('./page-directory.mjs');
+const directoryPath='/sitemap';
+const directoryTitle='Website Sitemap | Autism & ADHD Assessments Farnham';
+const directoryDescription='Explore all autism and ADHD assessment pathways, local service areas, specialist support, fees and clinic information at Autism Assessments Farnham.';
 const newLocationPaths=Object.keys(locationPages).filter(p=>!['/autism-adhd-assessments-surrey','/autism-adhd-assessments-hampshire'].includes(p));
 const profilePath='/lisa-mayatt';
 const profileTitle="Lisa Mayatt | Founder & Clinical Director | Autism Assessments Farnham";
@@ -21,9 +25,9 @@ const accessibilityPath='/accessibility-statement';
 const accessibilityTitle="Accessibility Statement | Autism & ADHD Assessments Farnham";
 const accessibilityDescription="Our commitment to website accessibility, how to request adjustments and how to report accessibility difficulties.";
 const accessibilityMain="<section class=\"page-hero\"><div class=\"breadcrumbs\"><a href=\"/\" data-link>Home</a> / Accessibility Statement</div><div class=\"eyebrow\">Access for everyone</div><h1>Accessibility Statement</h1><p>We want our website and information to be accessible, clear and easy to use for everyone.</p></section>\n<section class=\"section privacy-page\"><h2>Our commitment to accessibility</h2><div class=\"privacy-block\"><p>Autism Assessments Farnham Ltd is committed to making its website accessible to people with a wide range of needs, including autistic people, people with ADHD, disabled people and people who use assistive technology.</p><p>We aim to work towards the Web Content Accessibility Guidelines (WCAG) 2.2 Level AA, and to improve the website as accessibility issues are identified.</p></div><h2>Using our website</h2><div class=\"privacy-block\"><p>Our aim is to provide clear navigation, readable content, meaningful headings and links, and layouts that adapt to different screen sizes. We aim to support keyboard navigation, browser zoom and assistive technologies.</p><p>You can adjust text size and display settings using your browser or device. If you have difficulty with any feature, please contact us.</p></div><h2>Current accessibility status</h2><div class=\"privacy-block\"><p>We have not yet verified full conformance with WCAG 2.2 Level AA. Some interactive features, images, downloadable documents or external booking and enquiry forms may present accessibility difficulties. We welcome feedback to help us identify and address barriers.</p></div><h2>Requesting information or reasonable adjustments</h2><div class=\"privacy-block\"><p>If you need information in an alternative format, assistance with an enquiry form, or adjustments to support communication, sensory or access needs, please get in touch. We will discuss your individual requirements and available alternatives.</p></div><h2>Reporting accessibility problems</h2><div class=\"privacy-block\"><p>Please tell us which page or feature you were using, the difficulty you experienced and, if helpful, the browser or assistive technology you were using. Please avoid including sensitive clinical information in your accessibility feedback.</p><p>Email: <a href=\"mailto:lisa@autismassessmentsfarnham.co.uk\">lisa@autismassessmentsfarnham.co.uk</a><br>Telephone: <a href=\"tel:+447387697876\">07387 697876</a></p><p>We will review your feedback and aim to provide a suitable alternative where possible.</p><a class=\"btn\" href=\"/contact/\" data-link>Contact our team</a></div><h2>Reviewing this statement</h2><div class=\"privacy-block\"><p>We intend to review this statement as the website changes and accessibility testing is carried out.</p><p><strong>Last updated:</strong> 14 December 2026.</p></div></section>";
-const sitemap=(await readFile('sitemap.xml','utf8')).replace('</urlset>',[accessibilityPath,profilePath,...newLocationPaths].map(p=>'  <url><loc>'+canonical+p+'</loc></url>').join('\n')+'\n</urlset>');
+const sitemap=(await readFile('sitemap.xml','utf8')).replace('</urlset>',[accessibilityPath,profilePath,directoryPath,...newLocationPaths].map(p=>'  <url><loc>'+canonical+p+'</loc></url>').join('\n')+'\n</urlset>');
 const routes=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>new URL(x[1])).map(u=>{if(u.origin!==canonical)throw Error('Unexpected sitemap origin');return u.pathname});
-if(routes.length!==29+newLocationPaths.length)throw Error('Unexpected canonical route count');
+if(routes.length!==30+newLocationPaths.length)throw Error('Unexpected canonical route count');
 const aliases=['/services','/copy-of-faq','/recommended-services'];
 // Keep enquiry pathways functional, but do not target transactional forms in organic search.
 const nonIndexable=['/adult-pre-booking','/child-pre-booking'];
@@ -50,6 +54,7 @@ const searchCopy={
 };
 for(const [p,page] of Object.entries(locationPages))searchCopy[p]={title:page.title,description:page.description};
 searchCopy[profilePath]={title:profileTitle,description:profileDescription};
+searchCopy[directoryPath]={title:directoryTitle,description:directoryDescription};
 function updateSearchCopy(html,route){
  const copy=searchCopy[route];if(!copy)return html;
  const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;');
@@ -64,7 +69,7 @@ function updateSearchCopy(html,route){
 
 // Ensure the consent allowlist covers every intended public information route.
 const consentAllowlist=JSON.parse(consentScript.match(/const allowed=new Set\((\[[^\n]+\])\);/)[1]);
-const analyticsRoutes=searchRoutes.filter(route=>route!==accessibilityPath&&route!==profilePath&&!newLocationPaths.includes(route));
+const analyticsRoutes=searchRoutes.filter(route=>route!==accessibilityPath&&route!==profilePath&&route!==directoryPath&&!newLocationPaths.includes(route));
 if(consentAllowlist.length!==analyticsRoutes.length||analyticsRoutes.some(route=>!consentAllowlist.includes(route)))throw Error('Public consent route coverage mismatch');
 const [a1,a2,a3,a4]=await Promise.all(['app1.js','app2.js','app3.js','app4.js'].map(p=>readFile(p,'utf8')));
 const a4WithAccessibility=a4.replace('const seoMeta={','routes['+JSON.stringify(accessibilityPath)+']='+JSON.stringify(accessibilityMain)+';\nconst seoMeta={\n'+JSON.stringify(accessibilityPath)+':'+JSON.stringify({title:accessibilityTitle,description:accessibilityDescription,canonical:accessibilityPath})+',');
@@ -72,12 +77,17 @@ if(a4WithAccessibility===a4)throw Error('Accessibility route insertion failed');
 const a4WithProfile=a4WithAccessibility.replace('const seoMeta={','routes['+JSON.stringify(profilePath)+']='+JSON.stringify(profileMain)+';\nconst seoMeta={\n'+JSON.stringify(profilePath)+':'+JSON.stringify({title:profileTitle,description:profileDescription,canonical:profilePath})+',');
 const a4WithLocations=a4WithProfile.replace('const seoMeta={','Object.assign(routes,'+JSON.stringify(Object.fromEntries(Object.entries(locationPages).map(([p,v])=>[p,v.main])))+');\nconst seoMeta={\n'+Object.entries(locationPages).filter(([p])=>newLocationPaths.includes(p)).map(([p,v])=>JSON.stringify(p)+':'+JSON.stringify({title:v.title,description:v.description,canonical:p})).join(',\n')+',');
 const prefix=a4WithLocations.slice(0,a4WithLocations.indexOf('function setMeta('));
-const routeContent=new Function([a1,a2,a3,prefix,'return routes;'].join('\n'))();
+const rawMeta=new Function([a1,a2,a3,prefix,'return seoMeta;'].join('\n'))();
+const pageInventory=inventory(routes,{...rawMeta,...searchCopy},nonIndexable);
+const directoryMain=directoryHTML(pageInventory);
+const a4WithDirectory=a4WithLocations.replace('const seoMeta={','routes['+JSON.stringify(directoryPath)+']='+JSON.stringify(directoryMain)+';\nconst seoMeta={\n'+JSON.stringify(directoryPath)+':'+JSON.stringify({title:directoryTitle,description:directoryDescription,canonical:directoryPath})+',');
+const routeContent=new Function([a1,a2,a3,a4WithDirectory.slice(0,a4WithDirectory.indexOf('function setMeta(')),'return routes;'].join('\n'))();
+await writeFile('portal/generated-page-inventory.json',JSON.stringify(pageInventory));
 const schemaFunction=a4WithLocations.slice(a4WithLocations.indexOf('function buildSeoGraph('),a4WithLocations.indexOf('function updateSeo('));
 const makeProfileGraph=new Function('liveOrigin',schemaFunction+'\nreturn buildSeoGraph;')(canonical);
 for(const route of [...routes,...aliases,'/siteadmin']){
  const path=join(route.slice(1),'index.html');
- let html=await readFile(newLocationPaths.includes(route)?'autism-adhd-assessments-surrey/index.html':route===profilePath?'our-team/index.html':route===accessibilityPath?'privacy-policy/index.html':path,'utf8');
+ let html=await readFile(newLocationPaths.includes(route)?'autism-adhd-assessments-surrey/index.html':route===profilePath?'our-team/index.html':route===directoryPath?'privacy-policy/index.html':route===accessibilityPath?'privacy-policy/index.html':path,'utf8');
  if(newLocationPaths.includes(route)){
    const page=locationPages[route];
    html=html.replace(/<head>[\s\S]*?<\/head>/,head=>head.replaceAll(canonical+'/autism-adhd-assessments-surrey',canonical+route).replace(/(<script[^>]*id="seo-schema"[^>]*>)([\s\S]*?)(<\/script>)/,(_,a,b,z)=>{const graph=JSON.parse(b);for(const node of graph['@graph']||[]){if(node['@type']==='BreadcrumbList'){const last=node.itemListElement.at(-1);last.name=page.name;last.item=canonical+route;}}return a+JSON.stringify(graph)+z;}));
@@ -86,6 +96,10 @@ for(const route of [...routes,...aliases,'/siteadmin']){
  if(route===profilePath){
   html=html.replace(/<head>[\s\S]*?<\/head>/,head=>head.replaceAll(canonical+'/our-team',canonical+profilePath));
   html=html.replace('data-review-path="/our-team"','data-review-path="'+profilePath+'"');
+ }
+ if(route===directoryPath){
+  html=html.replace(/<head>[\s\S]*?<\/head>/,head=>head.replaceAll(canonical+'/privacy-policy',canonical+directoryPath));
+  html=html.replace('data-review-path="/privacy-policy"','data-review-path="'+directoryPath+'"');
  }
  if(route===accessibilityPath){
    html=html.replaceAll(canonical+'/privacy-policy',canonical+accessibilityPath).replaceAll('Privacy Policy','Accessibility Statement').replaceAll('Privacy and data handling information for Autism &amp; ADHD Assessments Farnham.',accessibilityDescription).replaceAll('Privacy and data handling information for Autism & ADHD Assessments Farnham.',accessibilityDescription).replaceAll('data-review-path="/privacy-policy"','data-review-path="/accessibility-statement"');
@@ -117,13 +131,14 @@ for(const route of [...routes,...aliases,'/siteadmin']){
    html=html.replace('<a href="/child-autism-assessment" data-link>Child Autism Assessment</a>','<a href="/child-autism-assessment" data-link>Child Autism Assessment</a><a href="/autism-assessment-under-fives" data-link>Under-five Autism Assessment (Ages 2–4)</a>');
    html=html.replace('Our National Autistic Society listing','Listed in the National Autistic Society’s Autism Services Directory');
    html=html.replace('<div class="footer-bottom">',"<div class=\"footer-regulatory-row\" style=\"grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:16px 0\"><div><strong>Professional registration &amp; safeguarding</strong><p style=\"margin:4px 0 0\">All staff hold enhanced DBS checks.</p></div><div style=\"display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-left:auto;max-width:100%\"><span>Check individual clinician registrations</span><div class=\"footer-regulatory-controls\" style=\"display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px\"><a href=\"https://www.hcpc-uk.org/check-the-register/\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Check HCPC registered register\" style=\"display:inline-flex;align-items:center;justify-content:center;width:94px;height:82px;box-sizing:border-box;padding:8px;background:white;border-radius:6px\"><img src=\"/assets/regulators/hcpc.png\" alt=\"HCPC registered\" width=\"78\" height=\"66\" style=\"display:block;width:100%;height:100%;object-fit:contain\"></a><a href=\"https://www.gmc-uk.org/registers\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Check General Medical Council register\" style=\"display:inline-flex;align-items:center;justify-content:center;width:94px;height:82px;box-sizing:border-box;padding:8px;background:white;border-radius:6px\"><img src=\"/assets/regulators/gmc.png\" alt=\"General Medical Council\" width=\"78\" height=\"66\" style=\"display:block;width:100%;height:100%;object-fit:contain\"></a><a href=\"https://www.nmc.org.uk/registration/search-the-register/\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Check Nursing and Midwifery Council register\" style=\"display:inline-flex;align-items:center;justify-content:center;width:94px;height:82px;box-sizing:border-box;padding:8px;background:white;border-radius:6px\"><img src=\"/assets/regulators/nmc.png\" alt=\"Nursing and Midwifery Council\" width=\"78\" height=\"66\" style=\"display:block;width:100%;height:100%;object-fit:contain\"></a></div></div></div><div class=\"footer-bottom\">");
+   html=html.replace(/(<div class="footer-bottom">\s*<span>[\s\S]*?)(<\/span>)/,(_,a,z)=>a+' <a class="footer-sitemap-link" href="/sitemap" data-link>Sitemap</a>'+z);
    html=html.replace('<span>Web design by <a','<span style="margin-left:auto!important;text-align:right">Web design by <a');
    html=html.replace(/<div\s+class="preview-bar"[^>]*>[\s\S]*?<\/div>/gi,'');
    if(/DEVELOPMENT PREVIEW|class="preview-bar"/i.test(html))throw Error('Development banner leaked into production: '+route);
    if(!routeContent[route])throw Error('Missing prerendered content '+route);
    html=html.replace('<head>','<head><script id="promovo-analytics-consent">'+consentScript+'</script>');
    html=html.replace(/<main id="app">[\s\S]*?<\/main>/,()=>'<main id="app">'+routeContent[route]+'</main>');
-   if(route===profilePath||route==='/our-team'||route==='/'){
+   if(route===directoryPath||route===profilePath||route==='/our-team'||route==='/'){
      const oldGraph=html.match(/<script[^>]*id="seo-schema"[^>]*>([\s\S]*?)<\/script>/)?.[1];
      const web=oldGraph?JSON.parse(oldGraph)['@graph']?.find(x=>x['@type']==='WebPage'):null;
      const info=searchCopy[route]||{title:web?.name||'Meet the clinical team | Autism Assessments Farnham',description:web?.description||'Meet our multidisciplinary clinical team.'};
@@ -137,8 +152,8 @@ for(const route of [...routes,...aliases,'/siteadmin']){
  await writeFile(join(out,path),route==='/siteadmin'?html:carouselSizes(localise(optimise(alignAbsolute(alignLinks(updateSearchCopy(html,route)))),{html:true})));
 }
 for(const file of ['app1.js','app2.js','app3.js','app4.js','styles.css','client-review-nov23.css','portrait-polish.css','portrait-polish.js','navigation-review.js','favicon.svg','logo-header.jpg','logo-main.jpg','sitemap.xml']){
- let contents=file==='app4.js'?Buffer.from(a4WithLocations):await readFile(file);
- if(file==='sitemap.xml')contents=Buffer.from(sitemap.split('\n').filter(line=>!nonIndexable.some(route=>line.includes('<loc>'+canonical+route+'</loc>'))).map(line=>alignAbsolute(line)).join('\n'));
+ let contents=file==='app4.js'?Buffer.from(a4WithDirectory):await readFile(file);
+ if(file==='sitemap.xml')contents=Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+pageInventory.filter(p=>p.indexable).map(p=>'  <url><loc>'+canonical+p.url+'</loc>'+(p.lastUpdated?'<lastmod>'+p.lastUpdated+'</lastmod>':'')+'</url>').join('\n')+'\n</urlset>\n');
  if(/^app[123]\.js$/.test(file))contents=Buffer.from(carouselSizes(localise(optimise(alignLinks(contents.toString())))));
  if(file==='app4.js')contents=Buffer.from(localise(contents.toString(),{metadata:true}).replace("if(/\\.onrender\\.com$/i.test(location.hostname)){","if(false){").replace('function render(path){','function render(path,preserve=false){').replace("  document.getElementById('app').innerHTML=routes[path]||header('Page not found','Please return to the homepage.');","  if(!preserve)document.getElementById('app').innerHTML=routes[path]||header('Page not found','Please return to the homepage.');").replace('\nrender(getReviewRoute());','\nconst initialRoute=getReviewRoute().replace(/\\/+$/,\'\')||\'/\';\nrender(initialRoute,document.body.dataset.prerendered===\'yes\'&&document.body.dataset.reviewPath===initialRoute);'));
  if(file==='app4.js')contents=Buffer.from(contents.toString().replace('  document.title=data.title;','  setMeta(\'robots\', [\'/adult-pre-booking\',\'/child-pre-booking\'].includes(canonicalPath)||legacyCanonical[path]?\'noindex,follow\':\'index,follow\');\n  document.title=data.title;'));
@@ -189,7 +204,7 @@ for(const route of routes){
  for(const m of h.matchAll(/href="(\/[^"#?]*)/g)){
    const target=m[1].replace(/\/$/,'')||'/';
    if(target.startsWith('/images/')){await readFile(join(out,target.slice(1)));continue;}
-   if(!knownRoutes.has(target)&&!['/favicon.svg','/styles.css','/portrait-polish.css','/client-review-nov23.css'].includes(target))issues.push(route+': unknown internal link '+target);
+   if(!knownRoutes.has(target)&&!['/favicon.svg','/styles.css','/portrait-polish.css','/client-review-nov23.css','/sitemap.xml','/image-sitemap.xml'].includes(target))issues.push(route+': unknown internal link '+target);
  }
 }
 for(const file of ['app1.js','app2.js','app3.js','app4.js'])if(internalReview.test(await readFile(join(out,file),'utf8')))throw Error('Internal review wording in '+file);
