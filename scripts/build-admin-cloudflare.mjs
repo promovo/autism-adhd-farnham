@@ -6,8 +6,15 @@ const server=await readFile('portal/server.mjs','utf8');
 const reporting=await readFile('portal/reporting.mjs','utf8');
 const worker=await readFile('portal/cloudflare-worker.mjs','utf8');
 const workspace=await readFile('portal/workspace.mjs','utf8');
-const a=audit();
-assert.equal(a.pages.length,27,'SEO snapshot must include all 27 canonical routes');
+const mainSite=process.argv.includes('--main-site');
+const {inventory,pageGroups}=await import('./page-directory.mjs');
+const basePaths=[...pageGroups.flatMap(([,pages])=>pages.map(([p])=>p)),'/sitemap'];
+const noindex=['/adult-pre-booking','/child-pre-booking'];
+const pageInventory=mainSite?JSON.parse(await readFile('portal/generated-page-inventory.json','utf8')):inventory(basePaths,{},noindex);
+const a=audit({published:mainSite});
+if(mainSite)assert.equal(a.pages.length,pageInventory.filter(p=>p.indexable).length,'SEO snapshot must cover all indexable published routes');
+else assert(a.pages.length>0,'Source SEO snapshot must not be empty');
+const pageInventoryCode='const wsPageInventory='+JSON.stringify(pageInventory.map(p=>{const auditPage=a.pages.find(x=>x.path.replace(/\/$/,'')===p.path.replace(/\/$/,''));return {...p,title:p.title||auditPage?.title||'',description:p.description||auditPage?.desc||'',score:auditPage?.score??null};}))+';\n';
 const viewStart=server.indexOf('const style='),viewEnd=server.indexOf('const server=http.createServer');
 assert(viewStart>=0&&viewEnd>viewStart);
 const views=server.slice(viewStart,viewEnd).replace('Website review stage','Website live').replace('View website preview','View live website').replace('Connect after launch','Connection needed').replace('Website preview','Live website').replace('Review the current redesign before launch.','Visit the published website.');
@@ -15,8 +22,7 @@ const auditStart=reporting.indexOf('const read='),auditEnd=reporting.indexOf('co
 assert(auditStart>=0&&auditEnd>auditStart);
 const reportCode=reporting.slice(0,auditStart).replace(/^import .+;\r?\n/gm,'')+'export function audit(){return '+JSON.stringify(a)+';}\n'+reporting.slice(auditEnd);
 assert(worker.includes('/* PORTAL_VIEWS */'));
-const mainSite=process.argv.includes('--main-site');
-const rawModule=reportCode+'\n'+workspace+'\n'+(mainSite?worker.replace("['farnham-siteadmin.pages.dev','admin.autismassessmentsfarnham.co.uk']","['www.autismassessmentsfarnham.co.uk']"):worker).replace('/* PORTAL_VIEWS */',()=>views);
+const rawModule=reportCode+'\n'+pageInventoryCode+workspace+'\n'+(mainSite?worker.replace("['farnham-siteadmin.pages.dev','admin.autismassessmentsfarnham.co.uk']","['www.autismassessmentsfarnham.co.uk']"):worker).replace('/* PORTAL_VIEWS */',()=>views);
 const moduleCode=mainSite?rawModule.replace("const portalMode='shared';","const portalMode='client';"):rawModule;
 // Dedicated generated module keeps all navigation and form endpoints within the agency area.
 // Restore the public-review URL guard after the path substitution.
@@ -324,4 +330,4 @@ await rm('dist-admin',{recursive:true,force:true});await mkdir('dist-admin',{rec
 await writeFile('dist-admin/_worker.js',moduleCode);
 await writeFile('dist-admin/index.html','<!doctype html><html lang="en"><head><meta name="robots" content="noindex,nofollow"><title>Private portal</title></head><body>Private portal</body></html>');
 await writeFile('dist-admin/robots.txt','User-agent: *\nDisallow: /\n');
-console.log('Cloudflare admin build: 27-page audit snapshot, locked-state, login, origin check, protected dashboard and CSV, draft-only request and logout tests passed.');
+console.log('Cloudflare admin build: page audit snapshot, locked-state, login, origin check, protected dashboard and CSV, draft-only request and logout tests passed.');

@@ -3442,3 +3442,19 @@ body[data-review-path^="/autism-adhd-assessments-"] #app .location-clinic > .edi
  body[data-page="inner"] #app .editorial-actions .btn{white-space:normal!important;}
  body[data-page="inner"] #app .editorial-section p{font-size:15px!important;}
 }
+
+/* Public HTML sitemap – a navigable page directory, not a keyword list. */
+body[data-review-path="/sitemap"] #app .sitemap-directory{padding:clamp(36px,4.5vw,68px) clamp(18px,4vw,64px)!important;background:#E2ECDA!important;}
+body[data-review-path="/sitemap"] #app .sitemap-directory > .section-lead{max-width:900px!important;margin:0 auto 30px!important;text-align:center!important;}
+body[data-review-path="/sitemap"] #app .sitemap-directory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start;max-width:1450px;margin:0 auto;}
+body[data-review-path="/sitemap"] #app .sitemap-group{background:#FDF9F3!important;padding:clamp(20px,2.4vw,34px);border:1px solid rgba(41,75,59,.16);border-radius:14px;box-shadow:0 4px 16px rgba(41,75,59,.06);min-width:0;}
+body[data-review-path="/sitemap"] #app .sitemap-group h2{font-family:Outfit,'DM Sans',sans-serif!important;font-size:clamp(1.4rem,2vw,1.85rem)!important;color:#102E20!important;font-weight:500!important;line-height:1.25!important;margin:0 0 14px!important;padding:0 0 12px;border-bottom:1px solid rgba(41,75,59,.18);}
+body[data-review-path="/sitemap"] #app .sitemap-group ul{list-style:none;padding:0!important;margin:0!important;}
+body[data-review-path="/sitemap"] #app .sitemap-group li{padding:14px 0;border-bottom:1px solid rgba(41,75,59,.13);}
+body[data-review-path="/sitemap"] #app .sitemap-group li:last-child{border-bottom:0;padding-bottom:0;}
+body[data-review-path="/sitemap"] #app .sitemap-group li a{font-family:'DM Sans',Arial,sans-serif!important;font-size:17px!important;font-weight:700;color:#294B3B!important;text-decoration:underline;text-underline-offset:3px;}
+body[data-review-path="/sitemap"] #app .sitemap-group p{font-size:15px!important;line-height:1.55!important;margin:7px 0 4px!important;color:#294B3B!important;}
+body[data-review-path="/sitemap"] #app .sitemap-group small,body[data-review-path="/sitemap"] #app .sitemap-note{font-size:13px!important;color:#47614D!important;}
+body[data-review-path="/sitemap"] #app .sitemap-note{max-width:1450px;margin:24px auto 0!important;}
+body footer.footer .footer-bottom a.footer-sitemap-link{display:inline!important;margin-left:12px!important;text-decoration:underline!important;text-underline-offset:2px;color:#E1CFB6!important;font-size:13px!important;}
+@media(max-width:760px){body[data-review-path="/sitemap"] #app .sitemap-directory-grid{grid-template-columns:minmax(0,1fr);gap:14px;}body[data-review-path="/sitemap"] #app .sitemap-group li a{font-size:16px!important;}}
