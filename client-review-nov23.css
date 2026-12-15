@@ -1245,7 +1245,7 @@ body[data-page="inner"] > .google-reviews-section{
 body[data-page] > .google-reviews-section{
   border-top:0!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app > section.section.faq{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app > section.section.faq{
   background:#C7DDBE!important;
   background-color:#C7DDBE!important;
   background-image:none!important;
@@ -1701,11 +1701,11 @@ body[data-page="inner"] #app .pda-included .soft-panel{
 /* 23 Nov — FAQ questions grouped under their own clearly differentiated
    headings, using only existing approved sage/cream section shades.
    These are content groups, not transition strips. */
-body[data-page="inner"][data-review-path="/faq"] #app > section.faq{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app > section.faq{
   padding-top:clamp(24px,3.5vw,48px)!important;
   padding-bottom:clamp(34px,4.4vw,58px)!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group{
   max-width:1120px!important;
   margin:0 auto 18px!important;
   padding:clamp(21px,3vw,34px) clamp(19px,3.5vw,45px)!important;
@@ -1715,16 +1715,16 @@ body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group{
   transition:none!important;
   animation:none!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group.faq-tone-light{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group.faq-tone-light{
   background:#E2ECDA!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group.faq-tone-cream{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group.faq-tone-cream{
   background:#FDF9F3!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group.faq-tone-deep{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group.faq-tone-deep{
   background:#C7DDBE!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group > h2{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group > h2{
   color:#102E20!important;
   font-family:'Outfit','DM Sans',Arial,sans-serif!important;
   font-size:clamp(1.45rem,2.2vw,2.1rem)!important;
@@ -1735,7 +1735,7 @@ body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group > h2{
   padding:0 0 12px!important;
   border-bottom:1px solid rgba(56,89,61,.22)!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group details{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group details{
   margin:0!important;
   padding:15px 0!important;
   border-bottom:1px solid rgba(56,89,61,.18)!important;
@@ -1743,11 +1743,11 @@ body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group details{
   transition:none!important;
   animation:none!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group details:last-child{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group details:last-child{
   padding-bottom:4px!important;
   border-bottom:0!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group summary{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group summary{
   color:#102E20!important;
   font-family:'DM Sans',Arial,sans-serif!important;
   font-size:16px!important;
@@ -1755,17 +1755,17 @@ body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group summary{
   line-height:1.45!important;
   cursor:pointer!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group details p{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group details p{
   max-width:960px!important;
   margin:10px 0 0!important;
   line-height:1.65!important;
 }
 @media(max-width:760px){
-  body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group{
+  body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group{
     border-radius:12px!important;
     margin-bottom:13px!important;
   }
-  body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group > h2{
+  body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group > h2{
     font-size:1.42rem!important;
   }
 }
@@ -1799,11 +1799,11 @@ body[data-page="home"] .mock-hero .hero-copy .hero-trust.three-items {
 }
 
 /* FAQ layout refinement: full-width reading area, clear contrast from sage page. */
-body[data-page="inner"][data-review-path="/faq"] #app > section.section.faq{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app > section.section.faq{
   padding-left:clamp(18px,3.2vw,64px)!important;
   padding-right:clamp(18px,3.2vw,64px)!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group{
   box-sizing:border-box!important;
   width:100%!important;
   max-width:1600px!important;
@@ -1812,41 +1812,41 @@ body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group{
   border:1px solid rgba(54,79,55,.19)!important;
   box-shadow:0 5px 16px rgba(24,57,39,.075)!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group.faq-tone-light{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group.faq-tone-light{
   background-color:#E8F1E3!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group.faq-tone-cream{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group.faq-tone-cream{
   background-color:#FFF9F1!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group.faq-tone-deep{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group.faq-tone-deep{
   background-color:#F0E1CF!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group > h2,
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group details,
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group summary,
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group details p{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group > h2,
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group details,
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group summary,
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group details p{
   box-sizing:border-box!important;
   width:100%!important;
   max-width:none!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group summary{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group summary{
   font-size:17px!important;
   line-height:1.5!important;
 }
-body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group details p{
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group details p{
   font-size:16px!important;
   line-height:1.7!important;
 }
 @media(max-width:760px){
-  body[data-page="inner"][data-review-path="/faq"] #app > section.section.faq{
+  body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app > section.section.faq{
     padding-left:14px!important;
     padding-right:14px!important;
   }
-  body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group{
+  body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group{
     padding:22px 18px!important;
     margin-bottom:14px!important;
   }
-  body[data-page="inner"][data-review-path="/faq"] #app .faq-topic-group summary{
+  body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app .faq-topic-group summary{
     font-size:16px!important;
   }
 }
@@ -3381,16 +3381,6 @@ body[data-review-path^="/autism-adhd-assessments-"] #app .location-visit{backgro
 body[data-review-path^="/autism-adhd-assessments-"] #app .location-split{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(25px,4vw,64px);align-items:center;}
 body[data-review-path^="/autism-adhd-assessments-"] #app .location-clinic{min-width:0;background:#E2ECDA;border:1px solid rgba(41,75,59,.14);border-radius:16px;padding:clamp(24px,3vw,40px);}
 body[data-review-path^="/autism-adhd-assessments-"] #app .location-inline{display:block;width:fit-content;margin-top:12px;color:#294B3B!important;text-decoration:underline!important;text-underline-offset:3px;font-weight:600;}
-body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq-section{background:#C7DDBE!important;}
-body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq.faq{box-sizing:border-box!important;width:100%!important;max-width:1080px!important;margin:0 auto!important;padding:clamp(18px,2.6vw,36px)!important;background:#FDF9F3!important;border:1px solid rgba(41,75,59,.16)!important;border-radius:16px!important;box-shadow:0 5px 16px rgba(24,57,39,.075)!important;}
-body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq details{margin:0!important;padding:15px 0!important;background:transparent!important;border:0!important;border-bottom:1px solid rgba(41,75,59,.18)!important;border-radius:0!important;}
-body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq details:first-child{padding-top:0!important;}
-body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq details:last-child{border-bottom:0!important;padding-bottom:0!important;}
-body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq summary{font-family:'DM Sans',Arial,sans-serif!important;font-size:17px!important;font-weight:700!important;line-height:1.5!important;color:#102E20!important;cursor:pointer!important;list-style:none!important;display:flex!important;align-items:center;justify-content:space-between;gap:12px;}
-body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq summary::-webkit-details-marker{display:none;}
-body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq summary::after{content:'+';font-size:24px;font-weight:400;line-height:1;color:#294B3B;}
-body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq details[open] summary::after{content:'−';}
-body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq .location-answer p{font-size:16px!important;line-height:1.7!important;margin:12px 0 0!important;}
 body[data-review-path^="/autism-adhd-assessments-"] #app .location-actions{display:flex!important;gap:12px;flex-wrap:wrap;align-items:center;margin-top:20px!important;}
 body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq-actions{justify-content:center;}
 body[data-review-path^="/autism-adhd-assessments-"] #app .location-related{background:#FDF9F3!important;}
@@ -3405,6 +3395,11 @@ body footer.footer .footer-location-list summary:focus-visible{outline:2px solid
 body footer.footer .footer-location-list a{font-size:14px!important;margin:4px 0!important;}
 @media(max-width:850px){
   body[data-review-path^="/autism-adhd-assessments-"] #app .location-cards,body[data-review-path^="/autism-adhd-assessments-"] #app .location-split{grid-template-columns:minmax(0,1fr);}
-  body[data-review-path^="/autism-adhd-assessments-"] #app .location-faq summary{font-size:16px!important;}
   body[data-review-path^="/autism-adhd-assessments-"] #app .location-actions .btn{white-space:normal!important;}
 }
+
+/* Regional FAQ sections use the exact same full-width topic groups as the main FAQ page. */
+body[data-page="inner"][data-review-path^="/autism-adhd-assessments-"] #app > section.section.faq.location-faq-section{padding-inline:clamp(18px,3.2vw,64px)!important;background:#C7DDBE!important;}
+body[data-page="inner"][data-review-path^="/autism-adhd-assessments-"] #app .faq-topic-group > h2{font-size:clamp(1.45rem,2.2vw,2.1rem)!important;font-weight:600!important;line-height:1.25!important;margin:0 0 13px!important;}
+body[data-page="inner"][data-review-path^="/autism-adhd-assessments-"] #app .faq-topic-group details p{font-size:16px!important;line-height:1.7!important;margin:10px 0 0!important;}
+@media(max-width:700px){body[data-page="inner"][data-review-path^="/autism-adhd-assessments-"] #app > section.section.faq.location-faq-section{padding-inline:14px!important;}body[data-page="inner"][data-review-path^="/autism-adhd-assessments-"] #app .faq-topic-group > h2{font-size:1.42rem!important;}}
