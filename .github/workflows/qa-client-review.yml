@@ -85,8 +85,12 @@ jobs:
                         const w=document.documentElement.clientWidth;
                         const main=document.querySelector('#app')||document.querySelector('main');
                         const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
+                        const gutterChecks=[...document.querySelectorAll('#app > section.section,#app > section.page-hero,#app > section.mock-hero,#app > section.mock-section,#app > .specialist-wrap,#app > .clinicians-home,body > .google-reviews-section,body > .global-start-cta,body > .local-reach-section,body > footer.footer')].filter(vis).map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {section:e.className,left:Math.round(r.left+parseFloat(s.paddingLeft)),right:Math.round(w-r.right+parseFloat(s.paddingRight))}});
+                        const gutterIssues=gutterChecks.filter(r=>Math.abs(r.left-r.right)>3||Math.min(r.left,r.right)<(w<=360?19:w<=760?23:30));
+                        const speechBrand=document.querySelector('.speech-therapy-brand-panel'), speechSplit=document.querySelector('.speech-therapy-services-split');
+                        const speechGap=speechBrand&&speechSplit?Math.round(speechSplit.getBoundingClientRect().top-speechBrand.getBoundingClientRect().bottom):null;
                         const outside=[...document.querySelectorAll('main h1,main h2,main h3,main p,main a.btn,footer a')].filter(e=>vis(e)&&!e.closest('.clinician-carousel,.carousel,.nav-dropdown-menu')).map(e=>({t:e.textContent.trim().slice(0,80),left:Math.round(e.getBoundingClientRect().left),right:Math.round(e.getBoundingClientRect().right)})).filter(r=>r.left< -3||r.right>w+3).slice(0,15);
-                        return {h1:main?.querySelector('h1')?.textContent.trim()||'',h1Count:main?.querySelectorAll('h1').length||0,title:document.title,canonical:document.querySelector('link[rel=canonical]')?.href||'',robots:document.querySelector('meta[name=robots]')?.content||'',description:document.querySelector('meta[name=description]')?.content||'',width:w,scrollWidth:document.documentElement.scrollWidth,outside,broken:[...document.images].filter(i=>vis(i)&&(!i.complete||!i.naturalWidth)).map(i=>i.getAttribute('src')).slice(0,15),missingAlt:[...document.images].filter(i=>!i.hasAttribute('alt')).length,sitemapColumns:document.querySelector('.sitemap-directory-grid')?getComputedStyle(document.querySelector('.sitemap-directory-grid')).flexDirection:null};
+                        return {h1:main?.querySelector('h1')?.textContent.trim()||'',h1Count:main?.querySelectorAll('h1').length||0,title:document.title,canonical:document.querySelector('link[rel=canonical]')?.href||'',robots:document.querySelector('meta[name=robots]')?.content||'',description:document.querySelector('meta[name=description]')?.content||'',width:w,scrollWidth:document.documentElement.scrollWidth,outside,gutterChecks,gutterIssues,speechGap,broken:[...document.images].filter(i=>vis(i)&&(!i.complete||!i.naturalWidth)).map(i=>i.getAttribute('src')).slice(0,15),missingAlt:[...document.images].filter(i=>!i.hasAttribute('alt')).length,sitemapColumns:document.querySelector('.sitemap-directory-grid')?getComputedStyle(document.querySelector('.sitemap-directory-grid')).flexDirection:null};
                       });
                       row.url=url;row.device=v.name;row.status=response?.status();row.errors=errors;results.push(row);
                       const reasons=[];
@@ -94,6 +98,8 @@ jobs:
                       if(!row.title||!row.description||row.canonical!==url)reasons.push('metadata/canonical');
                       if(xmlUrls.includes(url)&&!/\bindex\b/.test(row.robots.replace(/noindex/g,'')))reasons.push('indexability');
                       if(row.scrollWidth>row.width+3||row.outside.length)reasons.push('horizontal overflow');
+                      if(row.gutterIssues.length)reasons.push('unequal or narrow page gutters');
+                      if(row.speechGap!==null&&row.speechGap<34)reasons.push('speech therapy vertical panel spacing');
                       if(row.broken.length||row.missingAlt)reasons.push('images');
                       if(row.errors.length)reasons.push('JavaScript error');
                       if(row.sitemapColumns&&row.sitemapColumns!=='column')reasons.push('sitemap layout');

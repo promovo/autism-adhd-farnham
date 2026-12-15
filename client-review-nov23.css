@@ -3719,3 +3719,98 @@ body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] > .goog
  }
  body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > section > .speech-therapy-service-cards{grid-template-columns:minmax(0,1fr)!important;}
 }
+
+/* FINAL PUBLIC PAGE GRID: equal left and right gutters, no nested double inset.
+   Full-bleed backgrounds remain full width; editorial reading widths remain intentional. */
+:root{
+ --public-content-max:1440px;
+ --public-gutter:max(clamp(32px,4.5vw,80px),calc((100% - var(--public-content-max))/2));
+ --public-header-gutter:clamp(24px,3vw,48px);
+}
+body[data-page][data-review-path] #app > :is(section.section,section.section.faq.location-faq-section,section.page-hero,section.mock-hero,section.mock-section){
+ box-sizing:border-box!important;width:100%!important;max-width:none!important;
+ margin-inline:0!important;padding-inline:var(--public-gutter)!important;
+}
+body[data-page="inner"][data-review-path] #app > section.section:not(.dark):not(.global-start-cta){
+ padding-inline:var(--public-gutter)!important;
+}
+body[data-page="inner"][data-review-path] #app > section.section > :is(.cards,.split,.soft-panel,.early-years-feature-card,.editorial-split,.editorial-card-grid,.editorial-overlap,.fees-grid,.fees-included-panel,.fees-current-inner,.fees-support-grid,.unified-steps,.assessment-five-steps,.post-details,.assessment-clinic-feature-inner,.assessment-contact-layout,.speech-therapy-brand-panel,.speech-therapy-services-split,.speech-therapy-service-cards,.speech-therapy-contact-wrap.speech-contact-redesign,.location-cards,.location-split,.location-related-grid,.pda-next-step-inner,.early-years-detail-grid,.early-years-support-inner,.sitemap-directory-grid,.team-profile,.faq-topic-group){
+ box-sizing:border-box!important;width:100%!important;max-width:var(--public-content-max)!important;min-width:0!important;margin-inline:auto!important;
+}
+/* Standalone content wrappers do not need a second page gutter. Card interiors keep their own padding. */
+body[data-page][data-review-path] #app > section > :is(.cards,.split,.editorial-split,.editorial-card-grid,.assessment-contact-layout,.speech-therapy-services-split,.speech-therapy-contact-wrap.speech-contact-redesign,.location-cards,.location-split,.fees-grid,.fees-support-grid,.unified-steps,.early-years-detail-grid,.early-years-support-inner){
+ padding-inline:0!important;
+}
+body[data-page="home"][data-review-path] #app > :is(.specialist-wrap,.clinicians-home){
+ box-sizing:border-box!important;width:100%!important;max-width:none!important;margin-inline:0!important;padding-inline:var(--public-gutter)!important;
+}
+body[data-page="home"][data-review-path] #app > :is(.specialist-wrap,.clinicians-home) > .mock-section{
+ box-sizing:border-box!important;width:100%!important;max-width:none!important;margin-inline:auto!important;padding-inline:0!important;
+}
+body[data-page="home"][data-review-path] #app :is(.pathway-grid,.specialist-grid,.why-grid,.clinician-carousel-shell){
+ box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin-inline:auto!important;
+}
+body[data-page="home"][data-review-path] #app .clinicians-home :is(.mock-heading,.clinicians-cta){padding-inline:0!important;}
+body[data-page="home"][data-review-path] #app .clinicians-home .clinical-expertise-note{margin-inline:0!important;}
+body[data-page="home"][data-review-path] #app > .mock-hero .hero-copy{
+ margin-inline:0!important;min-width:0!important;
+}
+body[data-page="home"][data-review-path] #app > .homepage-post-support{
+ box-sizing:border-box!important;width:100%!important;max-width:none!important;margin-inline:0!important;
+ padding-inline:var(--public-gutter)!important;padding-block:clamp(36px,4vw,62px)!important;
+ gap:clamp(24px,4vw,60px)!important;
+}
+body[data-page="home"][data-review-path] #app > .homepage-post-support > .post-support-copy{min-width:0!important;padding-inline:0!important;}
+body[data-page="home"][data-review-path] #app > .homepage-post-support > .post-support-image{min-width:0!important;margin:0!important;}
+body[data-page][data-review-path] :is(section.google-reviews-section,section.global-start-cta,section.local-reach-section,footer.footer){
+ box-sizing:border-box!important;width:100%!important;max-width:none!important;margin-inline:0!important;padding-inline:var(--public-gutter)!important;
+}
+body[data-page][data-review-path] .google-reviews-section > .google-reviews-inner,
+body[data-page][data-review-path] .local-reach-section > .local-reach-layout{
+ box-sizing:border-box!important;width:100%!important;max-width:var(--public-content-max)!important;margin-inline:auto!important;padding-inline:0!important;
+}
+/* Navigation has its own equal, smaller gutter to accommodate all menu labels. */
+body[data-page][data-review-path] .site-header{
+ box-sizing:border-box!important;padding-inline:var(--public-header-gutter)!important;
+}
+body[data-page][data-review-path] .site-header .nav > a.btn:last-child{margin-right:0!important;}
+/* Explicit high-specificity exceptions for legacy per-route overrides. */
+body[data-page="inner"]:is([data-review-path="/faq"],[data-review-path^="/autism-adhd-assessments-"]) #app > section.section.faq,
+body[data-page="inner"][data-review-path^="/autism-adhd-assessments-"] #app > section.section.faq.location-faq-section,
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > section:is(.speech-therapy-page,.speech-therapy-services,.speech-therapy-contact-section),
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > .page-hero,
+body[data-page="inner"][data-review-path="/sitemap"] #app > section.sitemap-directory,
+body[data-page="inner"][data-review-path="/our-team"] #app > section.section.team-page{
+ padding-inline:var(--public-gutter)!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] > .google-reviews-section{padding-inline:var(--public-gutter)!important;}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > section > :is(.speech-therapy-brand-panel,.speech-therapy-services-split,.speech-therapy-service-cards,.speech-therapy-contact-wrap.speech-contact-redesign){
+ max-width:var(--public-content-max)!important;
+}
+/* Speech Therapy vertical rhythm: retain space BETWEEN panels, not only within them. */
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"]{
+ --speech-band-space:clamp(52px,5.5vw,82px);
+ --speech-grid-gap:clamp(28px,3vw,44px);
+ --speech-card-pad:clamp(26px,2.7vw,40px);
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > section.speech-therapy-page > .speech-therapy-brand-panel{
+ margin-bottom:clamp(44px,5vw,72px)!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > section.speech-therapy-services > .speech-therapy-service-cards{
+ row-gap:var(--speech-grid-gap)!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app .speech-therapy-service-cards > .card h3{margin-bottom:14px!important;}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app .speech-therapy-service-cards > .card p{margin:0!important;}
+@media(max-width:1000px){
+ :root{--public-header-gutter:24px;}
+}
+@media(max-width:760px){
+ :root{--public-gutter:24px;--public-header-gutter:24px;}
+ body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"]{--speech-band-space:44px;--speech-grid-gap:26px;--speech-card-pad:22px;}
+ body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > section.speech-therapy-page > .speech-therapy-brand-panel{margin-bottom:36px!important;}
+ body[data-page="home"][data-review-path] #app > .homepage-post-support{grid-template-columns:minmax(0,1fr)!important;}
+ body[data-page="home"][data-review-path] #app .clinicians-home .clinician-carousel-shell{padding-inline:34px!important;}
+}
+@media(max-width:360px){
+ :root{--public-gutter:20px;--public-header-gutter:20px;}
+}
