@@ -3896,3 +3896,18 @@ body[data-page] .cta-label-desktop{display:inline!important;}
   column-gap:8px!important;
  }
 }
+
+/* Very small mobile: avoid intrinsic-width overflow in the assessment option cards. */
+@media(max-width:360px){
+ body[data-page="inner"][data-review-path="/choose-your-assessment"] #app :is(.overview-age-cards,.overview-service-cards,.specialist-overview .cards,.assessment-clinic-feature-inner){
+  grid-template-columns:minmax(0,1fr)!important;min-width:0!important;max-width:100%!important;
+ }
+ body[data-page="inner"][data-review-path="/choose-your-assessment"] #app :is(.card,.assessment-clinic-feature-copy,.assessment-clinic-feature-photo){
+  min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+ }
+ body[data-page="inner"][data-review-path="/choose-your-assessment"] #app .overview-links{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:10px!important;min-width:0!important;
+ }
+ body[data-page="inner"][data-review-path="/choose-your-assessment"] #app :is(.overview-links a,.card h3,.card p,.assessment-clinic-feature-copy h2){overflow-wrap:anywhere!important;}
+ body[data-page="inner"][data-review-path="/choose-your-assessment"] #app .assessment-clinic-feature-photo{width:100%!important;aspect-ratio:auto!important;}
+}

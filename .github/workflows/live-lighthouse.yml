@@ -52,8 +52,8 @@ jobs:
             try{
               const r=JSON.parse(fs.readFileSync('qa/lighthouse/'+device+'.json','utf8'));
               const metrics=Object.fromEntries(['first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift','speed-index'].map(k=>[k,{value:r.audits[k]?.numericValue,error:r.audits[k]?.errorMessage}]));
-              const issues=Object.values(r.audits).filter(a=>a.score!==null&&a.score<1&&a.details?.type==='opportunity').map(a=>({id:a.id,title:a.title,display:a.displayValue}));
-              const summary={device,version:r.lighthouseVersion,fetchTime:r.fetchTime,finalUrl:r.finalDisplayedUrl,scores:Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score===null?null:Math.round(v.score*100)])),metrics,issues,runtimeError:r.runtimeError};
+              const issues=Object.values(r.audits).filter(a=>a.score!==null&&a.score<1&&a.details?.type==='opportunity').map(a=>({id:a.id,title:a.title,display:a.displayValue,items:a.details?.items?.slice(0,12).map(i=>({url:i.url,wastedBytes:i.wastedBytes,totalBytes:i.totalBytes,wastedMs:i.wastedMs}))}));
+              const summary={device,version:r.lighthouseVersion,fetchTime:r.fetchTime,finalUrl:r.finalDisplayedUrl,scores:Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score===null?null:Math.round(v.score*100)])),metrics,issues,diagnostics:Object.fromEntries(['render-blocking-insight','lcp-breakdown-insight','lcp-discovery-insight','network-dependency-tree-insight','font-display-insight','image-delivery-insight'].map(k=>[k,{score:r.audits[k]?.score,display:r.audits[k]?.displayValue}])),runtimeError:r.runtimeError};
               console.log('LIGHTHOUSE_RESULT '+JSON.stringify(summary));
               if(r.categories.performance.score===null||!Number.isFinite(metrics['largest-contentful-paint'].value)||r.runtimeError)ok=false;
             }catch(e){console.log('LIGHTHOUSE_ERROR '+device+' '+e.message);ok=false;}

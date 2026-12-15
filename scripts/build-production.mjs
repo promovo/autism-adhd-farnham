@@ -47,6 +47,26 @@ function mobileButtonLabels(html){
  });
 }
 
+
+/* Homepage-only base CSS: retain all shared, interactive and ambiguous selectors.
+   Drop rules only when every comma-separated selector requires a known inner-page
+   class absent from both the prerendered homepage and its runtime. */
+function homeBaseCSS(css,homeHTML,runtime){
+ const innerClasses='team-grid faq-section faq-group team-page team-profile team-profile-copy fees-grid fee-card fees-availability consultation-form-cards consultation-first consultation-second consultation-third pda-split pda-cards pda-photo post-one post-two post-three prebooking-main prebooking-next prebooking-panel fees-prices fees-current fees-current-inner fees-current-actions fees-support fees-support-grid consultation-booking consultation-booking-btn assessment-clinic-space assessment-overview consultation-call-box assessment-overview-visual assessment-detail-main assessment-detail-lead assessment-five-steps assessment-step assessment-step-number assessment-detail-panels assessment-detail-card assessment-detail-card-copy assessment-detail-price post-advice-visual pda-page pda-section team-profile-placeholder team-disciplines speech-therapy-page assessment-detail-number'.split(' ').filter(c=>!homeHTML.includes(c)&&!runtime.includes(c));
+ if(!innerClasses.length)return css;
+ const required=new RegExp('\\.('+innerClasses.join('|')+')(?![\\w-])');
+ let removed=0;
+ const output=css.replace(/(?<=^|[{}])([^{}]+)\{([^{}]*)\}/g,(rule,selector)=>{
+  const sel=selector.trim();
+  if(sel.startsWith('@')||/[()]/.test(sel))return rule;
+  if(sel.split(',').every(part=>required.test(part))){removed++;return '';}
+  return rule;
+ });
+ if((output.match(/\{/g)||[]).length!==(output.match(/\}/g)||[]).length)throw Error('Homepage stylesheet braces unbalanced');
+ console.log('Homepage base CSS: removed '+removed+' inner-only rules, '+(css.length-output.length)+' uncompressed bytes');
+ return output;
+}
+
 const out='dist';
 const releaseVersion=(process.env.CF_PAGES_COMMIT_SHA||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()).slice(0,12);
 const canonical='https://www.autismassessmentsfarnham.co.uk';
@@ -253,7 +273,7 @@ for(const route of [...routes,...aliases,'/siteadmin']){
  // Strip the public homepage verification label after all prerendering and media transformations.
  // Keep review publication dates and the private reporting timestamp unchanged.
  if(route==='/'){
-   outputHtml=outputHtml.replace('/client-review-nov23.css?','/home-review.css?');
+   outputHtml=outputHtml.replace('/client-review-nov23.css?','/home-review.css?').replace('/styles.css?','/home-styles.css?');
    outputHtml=outputHtml.replace(/<div\b[^>]*class="[^"]*\bgoogle-review-checked\b[^"]*"[^>]*>[\s\S]*?<\/div>/gi,'');
    if(/google-review-checked|Last checked\s*(?:<[^>]+>\s*)*15 December 2026/i.test(outputHtml))throw Error('Unwanted homepage review verification label');
  }
@@ -288,6 +308,7 @@ for(const file of ['app1.js','app2.js','app3.js','app4.js','styles.css','client-
  if(file.endsWith('.css'))contents=Buffer.from(compactCSS(localise(contents.toString(),{css:true})));
  await writeFile(join(out,file),contents);
  if(file==='client-review-nov23.css')await writeFile(join(out,'home-review.css'),homeReviewCSS(contents.toString()));
+ if(file==='styles.css')await writeFile(join(out,'home-styles.css'),homeBaseCSS(contents.toString(),await readFile(join(out,'index.html'),'utf8'),homeRuntime));
 }
 await cp('assets',join(out,'assets'),{recursive:true});
 for(const dir of ['images/clinicians','images/why-choose','images/site']){
@@ -314,7 +335,7 @@ for(const route of routes){
  for(const m of h.matchAll(/href="(\/[^"#?]*)/g)){
    const target=m[1].replace(/\/$/,'')||'/';
    if(target.startsWith('/images/')){await readFile(join(out,target.slice(1)));continue;}
-   if(!knownRoutes.has(target)&&!['/favicon.svg','/styles.css','/portrait-polish.css','/client-review-nov23.css','/home-review.css','/sitemap.xml','/image-sitemap.xml'].includes(target))issues.push(route+': unknown internal link '+target);
+   if(!knownRoutes.has(target)&&!['/favicon.svg','/styles.css','/home-styles.css','/portrait-polish.css','/client-review-nov23.css','/home-review.css','/sitemap.xml','/image-sitemap.xml'].includes(target))issues.push(route+': unknown internal link '+target);
  }
 }
 for(const file of ['app1.js','app2.js','app3.js','app4.js'])if(internalReview.test(await readFile(join(out,file),'utf8')))throw Error('Internal review wording in '+file);

@@ -135,6 +135,7 @@ jobs:
                       const key=new URL(url).pathname.replace(/^\/|\/$/g,'').replace(/\//g,'-')||'home';
                       await page.screenshot({path:out+'/'+v.name+'-'+key+'.jpg',type:'jpeg',quality:50,fullPage:true});
                       console.log(v.name,url,reasons.length?reasons.join(', '):'PASS');
+                      if(reasons.length)console.log('QA_DETAILS '+JSON.stringify({url,device:v.name,outside:row.outside,scrollWidth:row.scrollWidth,width:row.width,gutterIssues:row.gutterIssues,mobileButtonIssues:row.mobileButtonIssues,mobileHeadingIssues:row.mobileHeadingIssues}));
                     }catch(e){failures.push(v.name+' '+url+' '+String(e));}
                     finally{page.off('pageerror',listener);}
                   }
