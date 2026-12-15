@@ -66,6 +66,7 @@ jobs:
               if(!imageXml.includes('/images/clinicians/lisa-mayatt.webp'))failures.push('Lisa image missing in image sitemap');
               if(!robots.includes('/image-sitemap.xml'))failures.push('Image sitemap missing from robots.txt');
               const tasks=views.flatMap(v=>urls.map(url=>({v,url})));
+              tasks.push(...urls.filter(u=>['/','/choose-your-assessment/','/fees/','/contact/','/ehcp-expert-witness-reports/','/free-consultation/','/adult-autism-assessment/','/combined-child-autism-adhd-assessment/'].includes(new URL(u).pathname)).map(url=>({v:{name:'mobile-small',width:320,height:700},url})));
               let cursor=0;
               const worker=async()=>{
                 const page=await browser.newPage();
@@ -76,7 +77,7 @@ jobs:
                     const listener=e=>errors.push(String(e.message||e).slice(0,300));
                     page.on('pageerror',listener);
                     try{
-                      await page.setViewport({width:v.width,height:v.height,deviceScaleFactor:1,isMobile:v.name==='mobile',hasTouch:v.name!=='desktop'});
+                      await page.setViewport({width:v.width,height:v.height,deviceScaleFactor:1,isMobile:v.name.startsWith('mobile'),hasTouch:v.name!=='desktop'});
                       const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
                       // Only inspect layout; never complete forms or opt into analytics.
                       await page.evaluate(async()=>{await document.fonts.ready;for(const i of document.querySelectorAll('img[loading="lazy"]'))i.loading='eager';});
@@ -90,7 +91,30 @@ jobs:
                         const speechBrand=document.querySelector('.speech-therapy-brand-panel'), speechSplit=document.querySelector('.speech-therapy-services-split');
                         const speechGap=speechBrand&&speechSplit?Math.round(speechSplit.getBoundingClientRect().top-speechBrand.getBoundingClientRect().bottom):null;
                         const outside=[...document.querySelectorAll('main h1,main h2,main h3,main p,main a.btn,footer a')].filter(e=>vis(e)&&!e.closest('.clinician-carousel,.carousel,.nav-dropdown-menu')).map(e=>({t:e.textContent.trim().slice(0,80),left:Math.round(e.getBoundingClientRect().left),right:Math.round(e.getBoundingClientRect().right)})).filter(r=>r.left< -3||r.right>w+3).slice(0,15);
-                        return {h1:main?.querySelector('h1')?.textContent.trim()||'',h1Count:main?.querySelectorAll('h1').length||0,title:document.title,canonical:document.querySelector('link[rel=canonical]')?.href||'',robots:document.querySelector('meta[name=robots]')?.content||'',description:document.querySelector('meta[name=description]')?.content||'',width:w,scrollWidth:document.documentElement.scrollWidth,outside,gutterChecks,gutterIssues,speechGap,broken:[...document.images].filter(i=>vis(i)&&(!i.complete||!i.naturalWidth)).map(i=>i.getAttribute('src')).slice(0,15),missingAlt:[...document.images].filter(i=>!i.hasAttribute('alt')).length,sitemapColumns:document.querySelector('.sitemap-directory-grid')?getComputedStyle(document.querySelector('.sitemap-directory-grid')).flexDirection:null};
+
+                        // Real text rectangles reveal wrapping and clipping, not just CSS declarations.
+                        const publicCTA=[...document.querySelectorAll('#app a.btn,#app button.btn,.site-header a.btn,.google-reviews-section a.btn,.global-start-cta a.btn,.local-reach-section a.btn')].filter(vis);
+                        const mobileButtonIssues=w<=760?publicCTA.flatMap(e=>{
+                          const s=getComputedStyle(e),r=e.getBoundingClientRect();
+                          const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
+                          const rects=[];let node;
+                          while(node=walker.nextNode()){
+                            if(!node.textContent.trim()||!vis(node.parentElement))continue;
+                            const range=document.createRange();range.selectNodeContents(node);rects.push(...range.getClientRects());
+                          }
+                          const tops=[...new Set(rects.map(t=>Math.round(t.top)))];
+                          const issues=[];
+                          if(Math.abs(r.height-48)>2)issues.push('height');
+                          if(Math.abs(parseFloat(s.fontSize)-13)>.2)issues.push('font');
+                          if(tops.length>1)issues.push('wrapped');
+                          if(rects.some(t=>t.left<r.left+1||t.right>r.right-1))issues.push('clipped');
+                          return issues.length?[{label:e.innerText.trim(),width:Math.round(r.width),height:Math.round(r.height),issues}]:[];
+                        }):[];
+                        const mobileHeadingIssues=w<=760?[...document.querySelectorAll('main h1,main h2,main h3,main h4')].filter(vis).flatMap(e=>{
+                          const expected={H1:32,H2:26,H3:20,H4:20}[e.tagName],actual=parseFloat(getComputedStyle(e).fontSize);
+                          return Math.abs(actual-expected)>.2?[{tag:e.tagName,text:e.innerText.slice(0,80),expected,actual}]:[];
+                        }):[];
+                        return {mobileButtonIssues,mobileHeadingIssues,h1:main?.querySelector('h1')?.textContent.trim()||'',h1Count:main?.querySelectorAll('h1').length||0,title:document.title,canonical:document.querySelector('link[rel=canonical]')?.href||'',robots:document.querySelector('meta[name=robots]')?.content||'',description:document.querySelector('meta[name=description]')?.content||'',width:w,scrollWidth:document.documentElement.scrollWidth,outside,gutterChecks,gutterIssues,speechGap,broken:[...document.images].filter(i=>vis(i)&&(!i.complete||!i.naturalWidth)).map(i=>i.getAttribute('src')).slice(0,15),missingAlt:[...document.images].filter(i=>!i.hasAttribute('alt')).length,sitemapColumns:document.querySelector('.sitemap-directory-grid')?getComputedStyle(document.querySelector('.sitemap-directory-grid')).flexDirection:null};
                       });
                       row.url=url;row.device=v.name;row.status=response?.status();row.errors=errors;results.push(row);
                       const reasons=[];
@@ -99,6 +123,8 @@ jobs:
                       if(xmlUrls.includes(url)&&!/\bindex\b/.test(row.robots.replace(/noindex/g,'')))reasons.push('indexability');
                       if(row.scrollWidth>row.width+3||row.outside.length)reasons.push('horizontal overflow');
                       if(row.gutterIssues.length)reasons.push('unequal or narrow page gutters');
+                      if(row.mobileButtonIssues.length)reasons.push('mobile button sizing or wrapping');
+                      if(row.mobileHeadingIssues.length)reasons.push('mobile heading scale');
                       if(row.speechGap!==null&&row.speechGap<34)reasons.push('speech therapy vertical panel spacing');
                       if(row.broken.length||row.missingAlt)reasons.push('images');
                       if(row.errors.length)reasons.push('JavaScript error');

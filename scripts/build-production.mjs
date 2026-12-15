@@ -31,6 +31,22 @@ function homeReviewCSS(css){
  return result;
 }
 
+
+/* Responsive CTA labels retain the original desktop wording and all original destinations. */
+const mobileLabelMap={"Combined Child Autism & ADHD Assessment (Age 5+)":"Child Combined (5+)","Combined Adult Autism & ADHD Assessment":"Adult Combined","Combined Child Autism & ADHD Assessment":"Child Combined","Contact the clinic about support options":"Ask About Support","Learn about post-assessment support":"Post-Assessment Support","Complete Child / Young Person Form":"Child Pre-Booking Form","Child & Young Person Assessments":"Child Assessments","Complete Adult Pre-Booking Form":"Adult Pre-Booking Form","Explore Child Autism Assessment":"Child Autism Assessment","See how the consultation works":"Consultation Process","Open Child / Young Person Form":"Child Pre-Booking Form","Explore Child & Young Person":"Child Assessments","Open Adult Pre-Booking Form":"Adult Pre-Booking Form","How the consultation works":"Consultation Process","Explore Adult Assessments":"Adult Assessments","Complete pre-booking form":"Pre-Booking Form","Child / Young Person Form":"Child Pre-Booking Form","Adult Combined Assessment":"Adult Combined","Child Combined Assessment":"Child Combined","Choose Your Assessment":"Choose Assessment","Read all Google reviews":"Google Reviews","Book a free consultation":"Free Consultation","Book a Free Consultation":"Free Consultation","Explore child assessments":"Child Assessments","Explore adult assessments":"Adult Assessments","Adult Autism Assessment":"Adult Autism Assessment","Child Autism Assessment":"Child Autism Assessment","Meet the clinical team":"Meet the Team","Contact our clinic":"Contact Us","EMAIL US TO ENQUIRE":"EMAIL US","VIEW ON GOOGLE MAPS":"GET DIRECTIONS"};
+function mobileButtonLabels(html){
+ return html.replace(/(<(a|button)\b[^>]*\bclass="[^"]*\bbtn\b[^"]*"[^>]*>)([\s\S]*?)(<\/\2>)/gi,(all,open,tag,inner,close)=>{
+  const plain=inner.replace(/<svg\b[\s\S]*?<\/svg>/gi,'').trim();
+  if(/<[^>]+>/.test(plain))return all;
+  const key=plain.replace(/&amp;/gi,'&').replace(/&#39;/g,"'").replace(/\s+/g,' ');
+  const label=mobileLabelMap[key];
+  if(!label||label===key)return all;
+  const safe=label.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const icons=inner.match(/<svg\b[\s\S]*?<\/svg>/gi)?.join('')||'';
+  return open+'<span class="cta-label-desktop">'+plain+'</span><span class="cta-label-mobile">'+safe+'</span>'+icons+close;
+ });
+}
+
 const out='dist';
 const releaseVersion=(process.env.CF_PAGES_COMMIT_SHA||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()).slice(0,12);
 const canonical='https://www.autismassessmentsfarnham.co.uk';
@@ -212,7 +228,7 @@ for(const route of [...routes,...aliases,'/siteadmin']){
      if(local){html=html.replace(local[0],'').replace('<footer class="footer">',()=>local[0]+'<footer class="footer">');}
      html=html.replace(/(<footer class="footer">[\s\S]*?<\/footer>)/,footer=>footer.replace(/<span>\s*South Farnham, Surrey\s*<\/span>/,'<a href="https://www.google.com/maps/search/?api=1&amp;query=Autism%20Assessments%20Farnham&amp;query_place_id=ChIJI6on1B0tdEgRGyBduzPQizM" target="_blank" rel="noopener noreferrer" aria-label="The Annexe, 3 Leigh Lane, Farnham, Surrey GU9 8HP — view on Google Maps">The Annexe, 3 Leigh Lane<br>Farnham, Surrey GU9 8HP</a>'));
      // Preserve the precise approved button styles without applying thousands of CSSOM writes after load.
-     const buttonStyle="background:var(--home-cta-bg,#C29A1A)!important;background-color:var(--home-cta-bg,#C29A1A)!important;border-color:var(--home-cta-bg,#C29A1A)!important;color:#102E20!important;font-family:DM Sans,Arial,sans-serif!important;font-size:13px!important;font-weight:700!important;font-style:normal!important;letter-spacing:.065em!important;line-height:1.35!important;text-transform:uppercase!important;box-shadow:var(--home-cta-shadow,0 3px 10px rgba(35,66,45,.10))!important;transform:var(--home-cta-transform,translateY(0))!important";
+     const buttonStyle="background:var(--home-cta-bg,#C29A1A)!important;background-color:var(--home-cta-bg,#C29A1A)!important;border-color:var(--home-cta-bg,#C29A1A)!important;color:#102E20!important;font-family:DM Sans,Arial,sans-serif!important;font-size:var(--public-cta-font,13px)!important;font-weight:700!important;font-style:normal!important;letter-spacing:var(--public-cta-tracking,.065em)!important;line-height:1.35!important;text-transform:uppercase!important;box-shadow:var(--home-cta-shadow,0 3px 10px rgba(35,66,45,.10))!important;transform:var(--home-cta-transform,translateY(0))!important";
      html=html.replace(/<(?:a|button)\b[^>]*>/gi,tag=>{
        if(!/\bclass="[^"]*\bbtn\b[^"]*"/.test(tag))return tag;
        if(/\bstyle="/.test(tag))return tag.replace(/style="([^"]*)"/,(_,old)=>'style="'+old.replace(/;?$/,';')+buttonStyle+'"');
@@ -241,6 +257,7 @@ for(const route of [...routes,...aliases,'/siteadmin']){
    outputHtml=outputHtml.replace(/<div\b[^>]*class="[^"]*\bgoogle-review-checked\b[^"]*"[^>]*>[\s\S]*?<\/div>/gi,'');
    if(/google-review-checked|Last checked\s*(?:<[^>]+>\s*)*15 December 2026/i.test(outputHtml))throw Error('Unwanted homepage review verification label');
  }
+ if(route!=='/siteadmin')outputHtml=mobileButtonLabels(outputHtml);
  await writeFile(join(out,path),outputHtml);
 }
 for(const file of ['app1.js','app2.js','app3.js','app4.js','styles.css','client-review-nov23.css','portrait-polish.css','portrait-polish.js','navigation-review.js','favicon.svg','logo-header.jpg','logo-main.jpg','sitemap.xml']){

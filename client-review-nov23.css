@@ -3829,3 +3829,57 @@ body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app .s
   max-width:var(--public-content-max)!important;
  }
 }
+
+/* Shared CTA label presentation. Desktop labels and destinations are unchanged. */
+body[data-page] .cta-label-mobile{display:none!important;}
+body[data-page] .cta-label-desktop{display:inline!important;}
+@media(max-width:760px){
+ :root{
+  --final-body:16px;--final-small:14px;--final-card-title:20px;
+  --final-section-title:26px;--final-page-title:32px;--final-hero-title:32px;--final-lead:16px;
+  --site-card-kicker-size:14px;--site-card-heading-size:20px;--site-card-body-size:16px;
+  --public-cta-font:13px;--public-cta-tracking:.015em;
+ }
+ /* One public mobile type scale. Higher specificity supersedes old page-level overrides. */
+ body[data-page][data-review-path] :is(#app#app,.google-reviews-section,.global-start-cta,.local-reach-section) h1{
+  font-family:Outfit,'DM Sans',Arial,sans-serif!important;font-size:32px!important;font-weight:400!important;line-height:1.15!important;letter-spacing:-.025em!important;
+ }
+ body[data-page][data-review-path] :is(#app#app,.google-reviews-section,.global-start-cta,.local-reach-section) h2{
+  font-family:Outfit,'DM Sans',Arial,sans-serif!important;font-size:26px!important;font-weight:400!important;line-height:1.22!important;letter-spacing:-.018em!important;
+ }
+ body[data-page][data-review-path] :is(#app#app,.google-reviews-section,.global-start-cta,.local-reach-section) :is(h3,h4){
+  font-family:Outfit,'DM Sans',Arial,sans-serif!important;font-size:20px!important;font-weight:600!important;line-height:1.3!important;letter-spacing:-.015em!important;
+ }
+ body[data-page][data-review-path] :is(#app#app,.google-reviews-section,.global-start-cta,.local-reach-section) :is(p:not(.price),li,summary){
+  font-family:'DM Sans',Arial,sans-serif!important;font-size:16px!important;line-height:1.6!important;
+ }
+ body[data-page][data-review-path] :is(#app#app,.google-reviews-section,.global-start-cta,.local-reach-section) :is(.eyebrow,.breadcrumbs,.tag,.muted,small,figcaption,.google-review-meta time){
+  font-size:14px!important;line-height:1.45!important;
+ }
+ body[data-page][data-review-path] :is(#app#app,.google-reviews-section,.global-start-cta,.local-reach-section) :is(h1,h2,h3,h4,p,li,summary){
+  max-width:100%!important;overflow-wrap:break-word!important;
+ }
+ body[data-page] .cta-label-mobile{display:inline!important;}
+ body[data-page] .cta-label-desktop{display:none!important;}
+ body[data-page][data-review-path] :is(#app#app,.google-reviews-section,.global-start-cta,.local-reach-section,.site-header) :is(a.btn,button.btn){
+  box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  height:48px!important;min-height:48px!important;max-height:none!important;
+  padding:10px 8px!important;gap:7px!important;
+  font-family:'DM Sans',Arial,sans-serif!important;font-size:var(--public-cta-font)!important;
+  font-weight:700!important;line-height:1.35!important;letter-spacing:var(--public-cta-tracking)!important;
+  text-transform:uppercase!important;text-align:center!important;
+  white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;
+  flex:0 0 auto!important;
+ }
+ body[data-page][data-review-path] :is(#app#app,.google-reviews-section,.global-start-cta,.local-reach-section,.site-header) :is(a.btn,button.btn) > :is(.cta-label-mobile,.cta-label-desktop){
+  font:inherit!important;letter-spacing:inherit!important;white-space:nowrap!important;
+ }
+ body[data-page][data-review-path] :is(#app#app,.google-reviews-section,.global-start-cta,.local-reach-section) :is(.hero-actions,.cta-row,.dual-buttons,.pathway-extra-actions,.why-cta,.local-reach-actions,.editorial-actions,.location-actions,.fees-card-actions,.assessment-actions){
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;min-width:0!important;
+ }
+ body[data-page][data-review-path] #app#app :is(.card,.soft-panel,.assessment-detail-card,.fee-card,.location-card) :is(a.btn,button.btn){align-self:stretch!important;}
+ body[data-page][data-review-path] :is(#app#app,.global-start-cta,.local-reach-section) .btn svg{width:16px!important;height:16px!important;flex:0 0 16px!important;}
+ body[data-page][data-review-path] .site-header .nav a.btn{width:100%!important;min-width:0!important;}
+ body[data-page] .pc-consent button{white-space:nowrap!important;}
+}

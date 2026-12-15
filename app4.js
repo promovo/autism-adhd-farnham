@@ -201,10 +201,10 @@ function wireBrandButtons(){
       button.style.setProperty('border-color',bg,'important');
       button.style.setProperty('color','#102E20','important');
       button.style.setProperty('font-family',"'DM Sans',Arial,sans-serif",'important');
-      button.style.setProperty('font-size','13px','important');
+      button.style.setProperty('font-size','var(--public-cta-font,13px)','important');
       button.style.setProperty('font-weight','700','important');
       button.style.setProperty('font-style','normal','important');
-      button.style.setProperty('letter-spacing','.065em','important');
+      button.style.setProperty('letter-spacing','var(--public-cta-tracking,.065em)','important');
       button.style.setProperty('line-height','1.35','important');
       button.style.setProperty('text-transform','uppercase','important');
       button.style.setProperty('box-shadow',hover?'0 7px 18px rgba(35,66,45,.17)':'0 3px 10px rgba(35,66,45,.10)','important');
