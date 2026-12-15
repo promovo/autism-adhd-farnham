@@ -3659,3 +3659,63 @@ body[data-page="home"] #app > .specialist-wrap .mock-heading .eyebrow.home-secti
   background-image:linear-gradient(rgba(17,39,29,.58),rgba(17,39,29,.62)),url('/images/site/woodland-mobile.webp')!important;
  }
 }
+
+/* Speech Therapy — one continuous alignment axis, matching the wider inner-page grid.
+   The former 1320px cap and 5vw section padding caused a second inset. */
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"]{
+ --speech-gutter:max(clamp(18px,3.2vw,64px),calc((100% - 1600px)/2));
+ --speech-band-space:clamp(36px,4.5vw,64px);
+ --speech-grid-gap:clamp(20px,2.5vw,36px);
+ --speech-card-pad:clamp(22px,2.5vw,36px);
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > section:is(.speech-therapy-page,.speech-therapy-services,.speech-therapy-contact-section){
+ box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important;
+ padding-block:var(--speech-band-space)!important;padding-inline:var(--speech-gutter)!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > .page-hero{
+ box-sizing:border-box!important;padding-inline:var(--speech-gutter)!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > section > :is(.speech-therapy-brand-panel,.speech-therapy-services-split,.speech-therapy-service-cards,.speech-therapy-contact-wrap.speech-contact-redesign){
+ box-sizing:border-box!important;width:100%!important;max-width:1600px!important;min-width:0!important;
+ margin:0 auto!important;gap:var(--speech-grid-gap)!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > section > :is(.speech-therapy-services-split,.speech-therapy-service-cards,.speech-therapy-contact-wrap.speech-contact-redesign){
+ padding:0!important;align-items:stretch!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > section > .speech-therapy-brand-panel{
+ padding:var(--speech-card-pad)!important;margin-bottom:var(--speech-grid-gap)!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app :is(.speech-therapy-services-split,.speech-therapy-service-cards,.speech-therapy-contact-wrap) > *{
+ box-sizing:border-box!important;min-width:0!important;margin:0!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app :is(.speech-therapy-services-split,.speech-therapy-contact-wrap.speech-contact-redesign){
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app :is(.speech-therapy-services-split > .soft-panel,.speech-therapy-service-cards > .card,.speech-therapy-contact-wrap > .speech-contact-card){
+ padding:var(--speech-card-pad)!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app :is(.speech-therapy-contact-copy,.speech-therapy-services-split > div:first-child){
+ max-width:none!important;padding:0!important;align-self:center!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app .speech-therapy-contact-copy h2{
+ max-width:none!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app .speech-contact-card-top > div{min-width:0;overflow-wrap:anywhere;}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app .speech-contact-card .btn{box-sizing:border-box;max-width:100%;}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] > .google-reviews-section{
+ box-sizing:border-box!important;padding-inline:var(--speech-gutter)!important;
+}
+body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] > .google-reviews-section > .google-reviews-inner{
+ box-sizing:border-box!important;width:100%!important;max-width:1600px!important;margin-inline:auto!important;padding-inline:0!important;
+}
+@media(max-width:900px){
+ body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > section > :is(.speech-therapy-brand-panel,.speech-therapy-services-split,.speech-therapy-contact-wrap.speech-contact-redesign){
+  grid-template-columns:minmax(0,1fr)!important;
+ }
+}
+@media(max-width:760px){
+ body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"]{
+  --speech-gutter:16px;--speech-band-space:36px;--speech-grid-gap:18px;--speech-card-pad:20px;
+ }
+ body[data-page="inner"][data-review-path="/ehcp-expert-witness-reports"] #app > section > .speech-therapy-service-cards{grid-template-columns:minmax(0,1fr)!important;}
+}
