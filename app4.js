@@ -345,7 +345,7 @@ function render(path){
       let target=null;try{target=document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch{}
       if(target) target.scrollIntoView({behavior:'smooth',block:'start'});
     });
-  }else{
+  }else if(!document.body.dataset.prerendered || document.body.dataset.prerendered!=='yes'){
     window.scrollTo(0,0);
   }
 }

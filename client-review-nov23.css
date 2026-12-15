@@ -3547,3 +3547,31 @@ body .google-reviews-section .google-review-checked{font-size:.8rem!important;li
 body .google-reviews-section .google-review-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:auto;}
 body .google-reviews-section .google-review-meta time{font-size:.85rem!important;color:#47614D!important;white-space:nowrap;}
 @media(max-width:760px){body[data-review-path="/our-team"] #app .team-page .team-profile{align-items:start!important;padding:22px 18px!important;}body .google-reviews-section .google-rating-row{gap:6px 10px!important;}}
+
+/* Production first paint: preserve the approved woodland crop, filter and overlay.
+   Use a real eager image rather than duplicate CSS/pseudo-element image layers. */
+body[data-page="home"] #app > .mock-hero:has(> .hero-media),
+body[data-page="inner"] #app > .page-hero:has(> .hero-media){
+  background-image:none!important;
+  position:relative!important;isolation:isolate!important;overflow:hidden!important;
+}
+body[data-page] #app > :is(.mock-hero,.page-hero):has(> .hero-media)::before{
+  content:none!important;background:none!important;
+}
+body[data-page] #app > :is(.mock-hero,.page-hero) > picture.hero-media{
+  display:block!important;position:absolute!important;inset:0!important;z-index:-2!important;
+  width:100%!important;height:100%!important;max-width:none!important;
+  margin:0!important;padding:0!important;pointer-events:none!important;
+}
+body[data-page] #app > :is(.mock-hero,.page-hero) > picture.hero-media > img{
+  display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:right center!important;
+  border:0!important;border-radius:0!important;margin:0!important;padding:0!important;
+  filter:brightness(1.14) saturate(1.23) contrast(1.07)!important;
+  opacity:1!important;visibility:visible!important;animation:none!important;
+}
+@media(max-width:760px){
+ body[data-page] #app > :is(.mock-hero,.page-hero) > picture.hero-media > img{
+  object-position:65% center!important;filter:brightness(1.13) saturate(1.2) contrast(1.06)!important;
+ }
+}
