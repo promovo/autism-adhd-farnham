@@ -3883,3 +3883,16 @@ body[data-page] .cta-label-desktop{display:inline!important;}
  body[data-page][data-review-path] .site-header .nav a.btn{width:100%!important;min-width:0!important;}
  body[data-page] .pc-consent button{white-space:nowrap!important;}
 }
+
+/* Desktop homepage: bring the second and third trust infographics closer
+   to the first, without shifting the first item or changing mobile. */
+@media(min-width:1281px){
+ body[data-page="home"] #app .mock-hero .hero-copy .hero-trust.three-items{
+  column-gap:6px!important;
+ }
+}
+@media(min-width:1101px) and (max-width:1280px){
+ body[data-page="home"] #app .mock-hero .hero-copy .hero-trust.three-items{
+  column-gap:8px!important;
+ }
+}
