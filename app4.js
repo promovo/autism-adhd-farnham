@@ -320,7 +320,12 @@ function render(path){
       // A direct important declaration is authoritative and prevents
       // incompatible adjacent bands from retaining the same shade.
       const colour=isDeepSage?'#C7DDBE':isSage?'#E2ECDA':'#FDF9F3';
-      if(band.classList.contains('woodland-card-section')){band.style.removeProperty('background');return;}
+      if(band.classList.contains('woodland-card-section')){
+        band.classList.remove('site-band-sage','site-band-cream','site-band-deep-sage');
+        band.style.setProperty('background','linear-gradient(rgba(17,39,29,.38),rgba(17,39,29,.45)), var(--local-woodland-image, url(/images/site/woodland.webp)) center 42% / cover no-repeat #234332','important');
+        band.style.setProperty('background-size','cover','important');
+        return;
+      }
       band.style.setProperty('background',colour,'important');
     });
   }
