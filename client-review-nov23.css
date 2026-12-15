@@ -3403,3 +3403,42 @@ body[data-page="inner"][data-review-path^="/autism-adhd-assessments-"] #app > se
 body[data-page="inner"][data-review-path^="/autism-adhd-assessments-"] #app .faq-topic-group > h2{font-size:clamp(1.45rem,2.2vw,2.1rem)!important;font-weight:600!important;line-height:1.25!important;margin:0 0 13px!important;}
 body[data-page="inner"][data-review-path^="/autism-adhd-assessments-"] #app .faq-topic-group details p{font-size:16px!important;line-height:1.7!important;margin:10px 0 0!important;}
 @media(max-width:700px){body[data-page="inner"][data-review-path^="/autism-adhd-assessments-"] #app > section.section.faq.location-faq-section{padding-inline:14px!important;}body[data-page="inner"][data-review-path^="/autism-adhd-assessments-"] #app .faq-topic-group > h2{font-size:1.42rem!important;}}
+
+/* Editorial imagery and responsive text layouts across assessment pages. */
+body[data-page="inner"] #app .editorial-section{box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important;padding:clamp(36px,4.4vw,64px) clamp(18px,5vw,76px)!important;}
+body[data-page="inner"] #app .editorial-sage{background:#E2ECDA!important;}
+body[data-page="inner"] #app .editorial-cream{background:#FDF9F3!important;}
+body[data-page="inner"] #app .editorial-deep{background:#C7DDBE!important;}
+body[data-page="inner"] #app .editorial-split{display:grid!important;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:center;max-width:1380px;margin:0 auto;}
+body[data-page="inner"] #app .editorial-split > div{min-width:0;}
+body[data-page="inner"] #app .editorial-split figure{margin:0!important;min-width:0;}
+body[data-page="inner"] #app .editorial-image{display:block;width:100%!important;height:auto!important;max-height:430px;aspect-ratio:4/3;object-fit:cover;border-radius:14px;box-shadow:0 5px 18px rgba(24,57,39,.09);}
+body[data-page="inner"] #app .editorial-section h2{font-family:Outfit,'DM Sans',sans-serif!important;font-size:var(--final-section-title,clamp(1.9rem,2.7vw,2.65rem))!important;line-height:1.16!important;font-weight:400!important;margin:0 0 16px!important;color:#102E20!important;}
+body[data-page="inner"] #app .editorial-section p{font-size:16px!important;line-height:1.65!important;margin:0 0 15px!important;color:#294B3B!important;}
+body[data-page="inner"] #app .editorial-section h3{font-family:Outfit,'DM Sans',sans-serif!important;font-size:21px!important;font-weight:600!important;line-height:1.3!important;text-transform:none!important;margin:0 0 12px!important;color:#102E20!important;}
+body[data-page="inner"] #app .editorial-section figcaption{font-size:13px!important;line-height:1.5;color:#47614D;margin:10px 0 0;}
+body[data-page="inner"] #app .editorial-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:1380px;margin:auto;}
+body[data-page="inner"] #app .editorial-card{min-width:0;overflow:hidden;background:#FDF9F3;border-radius:14px;border:1px solid rgba(41,75,59,.16);box-shadow:0 4px 14px rgba(24,57,39,.06);}
+body[data-page="inner"] #app .editorial-card .editorial-image{height:clamp(160px,18vw,240px)!important;aspect-ratio:auto;border-radius:0;box-shadow:none;}
+body[data-page="inner"] #app .editorial-card > div{padding:clamp(20px,2.4vw,32px);}
+body[data-page="inner"] #app .editorial-cta{max-width:820px;margin:auto;text-align:center;}
+body[data-page="inner"] #app .editorial-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;}
+body[data-page="inner"] #app .editorial-cta .editorial-actions{justify-content:center;}
+body[data-page="inner"] #app .editorial-overlap{max-width:1380px!important;margin:26px auto 0!important;}
+body[data-page="inner"] #app .editorial-inline-panel{margin-top:20px;padding:20px;border-radius:12px;background:#FDF9F3;}
+body[data-page="inner"] #app .lisa-profile-layout{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);max-width:1100px;}
+body[data-page="inner"] #app .lisa-profile-photo{aspect-ratio:4/5;max-height:540px;max-width:430px;object-fit:contain;box-shadow:none;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-card{padding:0!important;overflow:hidden;gap:0!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-card > .editorial-image{width:100%!important;height:clamp(150px,15vw,220px)!important;object-fit:cover;border-radius:0!important;box-shadow:none;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-card-copy{display:flex;flex:1;flex-direction:column;align-items:flex-start;width:100%;box-sizing:border-box;padding:clamp(20px,2vw,30px);}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-card-copy .btn{margin-top:auto!important;}
+body[data-review-path^="/autism-adhd-assessments-"] #app .location-clinic > .editorial-image{width:100%!important;max-height:260px;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin:0 0 20px!important;box-shadow:none;}
+@media(max-width:760px){
+ body[data-page="inner"] #app .editorial-split,body[data-page="inner"] #app .editorial-card-grid,body[data-page="inner"] #app .lisa-profile-layout{grid-template-columns:minmax(0,1fr);}
+ body[data-page="inner"] #app .editorial-split figure{order:1;}
+ body[data-page="inner"] #app .lisa-profile-layout figure{order:-1;}
+ body[data-page="inner"] #app .editorial-image{max-height:300px;}
+ body[data-page="inner"] #app .lisa-profile-photo{max-height:430px;max-width:320px;}
+ body[data-page="inner"] #app .editorial-actions .btn{white-space:normal!important;}
+ body[data-page="inner"] #app .editorial-section p{font-size:15px!important;}
+}
