@@ -171,8 +171,6 @@ for(const route of [...routes,...aliases,'/siteadmin']){
    // Manually verified Google review snapshot: update only from the correct business profile.
    // Use exact publicly displayed reviewer names and short verified excerpts of published feedback; do not include assessment details.
    html=html.replaceAll('Rated 5.0 by families and clients','Read our latest Google reviews').replace(/<div class="google-rating-row">[\s\S]*?<\/div>/g,()=>"<div class=\"google-rating-row\"><span class=\"google-score\">5.0 out of 5</span><span class=\"google-stars\" aria-label=\"5 out of 5 stars\">★★★★★</span><span class=\"google-count\">21 Google reviews</span></div><div class=\"google-review-checked\">Last checked <time datetime=\"2026-12-15\">15 December 2026</time></div>");
-   // Keep the verification date on internal review snapshots, not the homepage.
-   if(route==='/')html=html.replace(/<div class="google-review-checked">[\s\S]*?<\/div>/g,'');
    html=html.replace(/(<div class="google-review-grid">)[\s\S]*?<\/article>(?=\s*<\/div>)/g,(_,opening)=>opening+"<article class=\"google-review-card\"><div class=\"google-stars\" aria-label=\"5 out of 5 stars\">★★★★★</div><p>“The entire process was thorough, professional and handled with genuine care and understanding.”</p><div class=\"google-review-meta\"><strong>Sara Wiesinger · Latest review</strong><time datetime=\"2026-11-20\">20 November 2026</time></div></article>\n<article class=\"google-review-card\"><div class=\"google-stars\" aria-label=\"5 out of 5 stars\">★★★★★</div><p>“We would highly recommend the team to any family going through a similar journey.”</p><div class=\"google-review-meta\"><strong>Charlotte Howard</strong><time datetime=\"2026-10-21\">21 October 2026</time></div></article>\n<article class=\"google-review-card\"><div class=\"google-stars\" aria-label=\"5 out of 5 stars\">★★★★★</div><p>“We were extremely satisfied with the service and would wholeheartedly recommend it.”</p><div class=\"google-review-meta\"><strong>Tara Coe</strong><time datetime=\"2026-04-07\">7 April 2026</time></div></article>");
    html=html.replace('<a href="/child-autism-assessment" data-link>Child Autism Assessment</a>','<a href="/child-autism-assessment" data-link>Child Autism Assessment</a><a href="/autism-assessment-under-fives" data-link>Under-five Autism Assessment (Ages 2–4)</a>');
    html=html.replace('Our National Autistic Society listing','Listed in the National Autistic Society’s Autism Services Directory');
@@ -215,7 +213,14 @@ for(const route of [...routes,...aliases,'/siteadmin']){
    html=html.replace(/(\/(?:app[1-4]\.js|styles\.css|portrait-polish\.(?:css|js)|client-review-nov23\.css|navigation-review\.js)\?v=)[^"']+/g,(_,prefix)=>prefix+releaseVersion);
  }
  await mkdir(join(out,route.slice(1)),{recursive:true});
- await writeFile(join(out,path),route==='/siteadmin'?html:carouselSizes(localise(optimise(alignAbsolute(alignLinks(updateSearchCopy(html,route)))),{html:true})));
+ let outputHtml=route==='/siteadmin'?html:carouselSizes(localise(optimise(alignAbsolute(alignLinks(updateSearchCopy(html,route)))),{html:true}));
+ // Strip the public homepage verification label after all prerendering and media transformations.
+ // Keep review publication dates and the private reporting timestamp unchanged.
+ if(route==='/'){
+   outputHtml=outputHtml.replace(/<div\b[^>]*class="[^"]*\bgoogle-review-checked\b[^"]*"[^>]*>[\s\S]*?<\/div>/gi,'');
+   if(/google-review-checked|Last checked\s*(?:<[^>]+>\s*)*15 December 2026/i.test(outputHtml))throw Error('Unwanted homepage review verification label');
+ }
+ await writeFile(join(out,path),outputHtml);
 }
 for(const file of ['app1.js','app2.js','app3.js','app4.js','styles.css','client-review-nov23.css','portrait-polish.css','portrait-polish.js','navigation-review.js','favicon.svg','logo-header.jpg','logo-main.jpg','sitemap.xml']){
  let contents=file==='app4.js'?Buffer.from(a4WithDirectory):await readFile(file);
