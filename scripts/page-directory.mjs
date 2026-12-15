@@ -181,6 +181,15 @@ export const pageGroups=[
     ]
   ]
 ];
+
+// Extend the directory automatically from the same location inventory.
+import {locationPages} from './location-pages.mjs';
+const locationGroups={surrey:'Areas served — Surrey',hampshire:'Areas served — North Hampshire',berkshire:'Areas served — Berkshire','west-sussex':'Areas served — West Sussex','south-west-london':'Areas served — London','south-east-england':'Wider regional and UK coverage',uk:'Wider regional and UK coverage'};
+for(const [path,p] of Object.entries(locationPages)){
+ const groupName=locationGroups[p.region];let group=pageGroups.find(x=>x[0]===groupName);
+ if(!group){group=[groupName,[]];pageGroups.splice(pageGroups.length-1,0,group);}
+ if(!group[1].some(x=>x[0]===path))group[1].push([path,p.name]);
+}
 export const pageDates={
   "/": "2026-12-15",
   "/our-team": "2026-12-15",
@@ -201,6 +210,7 @@ export const pageDates={
   "/autism-adhd-assessments-fleet": "2026-12-15",
   "/sitemap": "2026-12-15"
 };
+for(const path of Object.keys(locationPages))pageDates[path]="2026-12-15";
 const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const publicPath=p=>p==='/'?'/':p.replace(/\/+$/,'')+'/';
 export function inventory(paths,meta,noindex=[]){
@@ -213,5 +223,5 @@ export function inventory(paths,meta,noindex=[]){
 }
 export function directoryHTML(rows){
  const names=[...pageGroups.map(x=>x[0]),'Other website pages'];
- return '<section class="page-hero"><div class="breadcrumbs"><a href="/" data-link>Home</a> / Sitemap</div><div class="eyebrow">Autism &amp; ADHD Assessments Farnham</div><h1>Website Sitemap</h1><p>Find assessment pathways, specialist support, clinic information and local pages for Surrey and North Hampshire.</p></section><section class="section sitemap-directory"><div class="section-lead"><div class="eyebrow">Explore our website</div><h2>Find the information you need</h2><p>All face-to-face assessment appointments take place at our clinic in Farnham, Surrey. Use this directory to find the right service or information.</p></div><div class="sitemap-directory-grid">'+names.map(group=>{const items=rows.filter(p=>p.group===group&&p.path!=='/sitemap');if(!items.length)return '';return '<section class="sitemap-group"><h2>'+escapeHtml(group)+'</h2><ul>'+items.map(p=>'<li><a href="'+escapeHtml(p.url)+'" data-link>'+escapeHtml(p.label)+'</a><p>'+escapeHtml(p.description)+'</p>'+(p.lastUpdated?'<small>Last updated <time datetime="'+p.lastUpdated+'">'+new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(p.lastUpdated+'T00:00:00Z'))+'</time></small>':'')+'</li>').join('')+'</ul></section>'}).join('')+'</div><p class="sitemap-note">Dates are shown where a substantive page update has been recorded. For search engines: <a href="/sitemap.xml">XML sitemap</a> · <a href="/image-sitemap.xml">Image sitemap</a>.</p></section>';
+ return '<section class="page-hero"><div class="breadcrumbs"><a href="/" data-link>Home</a> / Sitemap</div><div class="eyebrow">Autism &amp; ADHD Assessments Farnham</div><h1>Website Sitemap</h1><p>Find assessment pathways, specialist support, clinic information and local pages across Surrey, Hampshire, neighbouring counties and the wider UK.</p></section><section class="section sitemap-directory"><div class="section-lead"><div class="eyebrow">Explore our website</div><h2>Find the information you need</h2><p>All face-to-face assessment appointments take place at our clinic in Farnham, Surrey. Use this directory to find the right service or information.</p></div><div class="sitemap-directory-grid">'+names.map(group=>{const items=rows.filter(p=>p.group===group&&p.path!=='/sitemap');if(!items.length)return '';return '<section class="sitemap-group"><h2>'+escapeHtml(group)+'</h2><ul>'+items.map(p=>'<li><a href="'+escapeHtml(p.url)+'" data-link>'+escapeHtml(p.label)+'</a><p>'+escapeHtml(p.description)+'</p>'+(p.lastUpdated?'<small>Last updated <time datetime="'+p.lastUpdated+'">'+new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(p.lastUpdated+'T00:00:00Z'))+'</time></small>':'')+'</li>').join('')+'</ul></section>'}).join('')+'</div><p class="sitemap-note">Dates are shown where a substantive page update has been recorded. For search engines: <a href="/sitemap.xml">XML sitemap</a> · <a href="/image-sitemap.xml">Image sitemap</a>.</p></section>';
 }
