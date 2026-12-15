@@ -115,8 +115,20 @@ function buildSeoGraph(data,html){
     const questions=[...html.matchAll(/<details(?:\s[^>]*)?><summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)].map(m=>({'@type':'Question',name:plain(m[1]),acceptedAnswer:{'@type':'Answer',text:plain(m[2])}}));
     if(questions.length)graph.push({'@type':'FAQPage','@id':liveOrigin+data.canonical+'#webpage',mainEntity:questions});
   }
+  const lisaId=liveOrigin+'/lisa-mayatt/#person';
+  const lisaImage=liveOrigin+'/images/clinicians/lisa-mayatt.webp';
+  const lisaPerson={'@type':'Person','@id':lisaId,name:'Lisa Mayatt',url:liveOrigin+'/lisa-mayatt/',jobTitle:'Founder, Clinical Director and Highly Specialist Speech and Language Therapist',image:{'@type':'ImageObject','@id':lisaImage+'#image',contentUrl:lisaImage,url:lisaImage,caption:'Lisa Mayatt, Founder and Clinical Director of Autism Assessments Farnham'},worksFor:{'@id':liveOrigin+'/#clinic'}};
+  if(!isSpeechService)graph[0].founder={'@id':lisaId};
+  if(data.canonical==='/')graph.push(lisaPerson);
+  if(data.canonical==='/lisa-mayatt'){
+    graph[2]['@type']='ProfilePage';
+    graph[2].mainEntity={'@id':lisaId};
+    graph[2].primaryImageOfPage={'@id':lisaImage+'#image'};
+    graph.push(lisaPerson);
+  }
   if(data.canonical==='/our-team'){
     const people=[...html.matchAll(/<div class="team-profile[^"]*" id="([^"]+)">[\s\S]*?<h2>([^<]+)<\/h2><h3>([^<]+)<\/h3>/g)].map(m=>({'@type':'Person','@id':liveOrigin+'/our-team#'+m[1],url:liveOrigin+'/our-team#'+m[1],name:plain(m[2]),jobTitle:plain(m[3]),affiliation:{'@id':liveOrigin+'/#clinic'}}));
+    const lisa=people.find(p=>p.name==='Lisa Mayatt');if(lisa)Object.assign(lisa,lisaPerson);
     graph.push(...people);
     graph[2].mainEntity=people.map(p=>({'@id':p['@id']}));
   }
@@ -133,7 +145,7 @@ function updateSeo(path){
   setProperty('og:type','website');
   const isSpeechService=data.canonical==='/ehcp-expert-witness-reports';
   setProperty('og:site_name',isSpeechService?'Speech Therapy Farnham':'Autism & ADHD Assessments Farnham');
-  setProperty('og:image',isSpeechService?
+  setProperty('og:image',data.canonical==='/lisa-mayatt'?liveOrigin+'/images/clinicians/lisa-mayatt.webp':isSpeechService?
     'https://static.wixstatic.com/media/1e4c48_a7551843cc234d0f9cf207effe2b11f9~mv2.png':
     'https://static.wixstatic.com/media/1e4c48_6e4874f00b294c42add7876f8644f89b~mv2.png');
   setProperty('og:url',liveOrigin+data.canonical);

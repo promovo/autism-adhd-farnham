@@ -13,13 +13,17 @@ await rm(out,{recursive:true,force:true});
 await mkdir(out,{recursive:true});
 const {locationPages}=await import('./location-pages.mjs');
 const newLocationPaths=Object.keys(locationPages).filter(p=>!['/autism-adhd-assessments-surrey','/autism-adhd-assessments-hampshire'].includes(p));
+const profilePath='/lisa-mayatt';
+const profileTitle="Lisa Mayatt | Founder & Clinical Director | Autism Assessments Farnham";
+const profileDescription="Meet Lisa Mayatt, founder and clinical director of Autism Assessments Farnham, a highly specialist speech and language therapist in Farnham, Surrey.";
+const profileMain="<section class=\"page-hero\"><div class=\"breadcrumbs\"><a href=\"/\" data-link>Home</a> / <a href=\"/our-team\" data-link>Meet the team</a> / Lisa Mayatt</div><div class=\"eyebrow\">Founder &amp; Clinical Director · Farnham, Surrey</div><h1>Lisa Mayatt</h1><p>Highly Specialist Speech and Language Therapist and founder of Autism Assessments Farnham.</p></section><section class=\"section editorial-section editorial-sage\"><div class=\"editorial-split lisa-profile-layout\"><figure><img class=\"editorial-image lisa-profile-photo\" src=\"/images/clinicians/lisa-mayatt.webp\" alt=\"Lisa Mayatt, Founder and Clinical Director, Highly Specialist Speech and Language Therapist at Autism Assessments Farnham\" width=\"600\" height=\"750\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\"><figcaption>Lisa Mayatt, Founder &amp; Clinical Director</figcaption></figure><div><div class=\"eyebrow\">Clinical expertise</div><h2>About Lisa Mayatt</h2><p>As founder of Autism Assessments Farnham, Lisa works alongside the multidisciplinary clinical team to support families throughout the assessment process. Her background includes extensive NHS and Local Authority work, ADOS-2 assessment since 2016, and training in ADI-R, 3Di and ACE.</p><p>Her specialist interests include PDA and autism presentations in girls and young women. She also undertakes expert-witness and education work.</p><p><a href=\"https://www.hcpc-uk.org/check-the-register/\" target=\"_blank\" rel=\"noopener noreferrer\">HCPC registered · Check the register</a></p><div class=\"editorial-actions\"><a class=\"btn\" href=\"/our-team\" data-link>Meet the clinical team</a><a class=\"btn\" href=\"/free-consultation\" data-link>Free consultation</a></div></div></div></section>";
 const accessibilityPath='/accessibility-statement';
 const accessibilityTitle="Accessibility Statement | Autism & ADHD Assessments Farnham";
 const accessibilityDescription="Our commitment to website accessibility, how to request adjustments and how to report accessibility difficulties.";
 const accessibilityMain="<section class=\"page-hero\"><div class=\"breadcrumbs\"><a href=\"/\" data-link>Home</a> / Accessibility Statement</div><div class=\"eyebrow\">Access for everyone</div><h1>Accessibility Statement</h1><p>We want our website and information to be accessible, clear and easy to use for everyone.</p></section>\n<section class=\"section privacy-page\"><h2>Our commitment to accessibility</h2><div class=\"privacy-block\"><p>Autism Assessments Farnham Ltd is committed to making its website accessible to people with a wide range of needs, including autistic people, people with ADHD, disabled people and people who use assistive technology.</p><p>We aim to work towards the Web Content Accessibility Guidelines (WCAG) 2.2 Level AA, and to improve the website as accessibility issues are identified.</p></div><h2>Using our website</h2><div class=\"privacy-block\"><p>Our aim is to provide clear navigation, readable content, meaningful headings and links, and layouts that adapt to different screen sizes. We aim to support keyboard navigation, browser zoom and assistive technologies.</p><p>You can adjust text size and display settings using your browser or device. If you have difficulty with any feature, please contact us.</p></div><h2>Current accessibility status</h2><div class=\"privacy-block\"><p>We have not yet verified full conformance with WCAG 2.2 Level AA. Some interactive features, images, downloadable documents or external booking and enquiry forms may present accessibility difficulties. We welcome feedback to help us identify and address barriers.</p></div><h2>Requesting information or reasonable adjustments</h2><div class=\"privacy-block\"><p>If you need information in an alternative format, assistance with an enquiry form, or adjustments to support communication, sensory or access needs, please get in touch. We will discuss your individual requirements and available alternatives.</p></div><h2>Reporting accessibility problems</h2><div class=\"privacy-block\"><p>Please tell us which page or feature you were using, the difficulty you experienced and, if helpful, the browser or assistive technology you were using. Please avoid including sensitive clinical information in your accessibility feedback.</p><p>Email: <a href=\"mailto:lisa@autismassessmentsfarnham.co.uk\">lisa@autismassessmentsfarnham.co.uk</a><br>Telephone: <a href=\"tel:+447387697876\">07387 697876</a></p><p>We will review your feedback and aim to provide a suitable alternative where possible.</p><a class=\"btn\" href=\"/contact/\" data-link>Contact our team</a></div><h2>Reviewing this statement</h2><div class=\"privacy-block\"><p>We intend to review this statement as the website changes and accessibility testing is carried out.</p><p><strong>Last updated:</strong> 14 December 2026.</p></div></section>";
-const sitemap=(await readFile('sitemap.xml','utf8')).replace('</urlset>',[accessibilityPath,...newLocationPaths].map(p=>'  <url><loc>'+canonical+p+'</loc></url>').join('\n')+'\n</urlset>');
+const sitemap=(await readFile('sitemap.xml','utf8')).replace('</urlset>',[accessibilityPath,profilePath,...newLocationPaths].map(p=>'  <url><loc>'+canonical+p+'</loc></url>').join('\n')+'\n</urlset>');
 const routes=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>new URL(x[1])).map(u=>{if(u.origin!==canonical)throw Error('Unexpected sitemap origin');return u.pathname});
-if(routes.length!==28+newLocationPaths.length)throw Error('Unexpected canonical route count');
+if(routes.length!==29+newLocationPaths.length)throw Error('Unexpected canonical route count');
 const aliases=['/services','/copy-of-faq','/recommended-services'];
 // Keep enquiry pathways functional, but do not target transactional forms in organic search.
 const nonIndexable=['/adult-pre-booking','/child-pre-booking'];
@@ -45,6 +49,7 @@ const searchCopy={
  '/pda-demand-avoidant-presentation':{title:'PDA (Demand Avoidance) & Autism Assessment | Farnham',description:'Learn about PDA and demand-avoidant presentations within autism assessment pathways at Autism Assessments Farnham, Surrey. Explore assessment options and support.'}
 };
 for(const [p,page] of Object.entries(locationPages))searchCopy[p]={title:page.title,description:page.description};
+searchCopy[profilePath]={title:profileTitle,description:profileDescription};
 function updateSearchCopy(html,route){
  const copy=searchCopy[route];if(!copy)return html;
  const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;');
@@ -59,21 +64,28 @@ function updateSearchCopy(html,route){
 
 // Ensure the consent allowlist covers every intended public information route.
 const consentAllowlist=JSON.parse(consentScript.match(/const allowed=new Set\((\[[^\n]+\])\);/)[1]);
-const analyticsRoutes=searchRoutes.filter(route=>route!==accessibilityPath&&!newLocationPaths.includes(route));
+const analyticsRoutes=searchRoutes.filter(route=>route!==accessibilityPath&&route!==profilePath&&!newLocationPaths.includes(route));
 if(consentAllowlist.length!==analyticsRoutes.length||analyticsRoutes.some(route=>!consentAllowlist.includes(route)))throw Error('Public consent route coverage mismatch');
 const [a1,a2,a3,a4]=await Promise.all(['app1.js','app2.js','app3.js','app4.js'].map(p=>readFile(p,'utf8')));
 const a4WithAccessibility=a4.replace('const seoMeta={','routes['+JSON.stringify(accessibilityPath)+']='+JSON.stringify(accessibilityMain)+';\nconst seoMeta={\n'+JSON.stringify(accessibilityPath)+':'+JSON.stringify({title:accessibilityTitle,description:accessibilityDescription,canonical:accessibilityPath})+',');
 if(a4WithAccessibility===a4)throw Error('Accessibility route insertion failed');
-const a4WithLocations=a4WithAccessibility.replace('const seoMeta={','Object.assign(routes,'+JSON.stringify(Object.fromEntries(Object.entries(locationPages).map(([p,v])=>[p,v.main])))+');\nconst seoMeta={\n'+Object.entries(locationPages).filter(([p])=>newLocationPaths.includes(p)).map(([p,v])=>JSON.stringify(p)+':'+JSON.stringify({title:v.title,description:v.description,canonical:p})).join(',\n')+',');
+const a4WithProfile=a4WithAccessibility.replace('const seoMeta={','routes['+JSON.stringify(profilePath)+']='+JSON.stringify(profileMain)+';\nconst seoMeta={\n'+JSON.stringify(profilePath)+':'+JSON.stringify({title:profileTitle,description:profileDescription,canonical:profilePath})+',');
+const a4WithLocations=a4WithProfile.replace('const seoMeta={','Object.assign(routes,'+JSON.stringify(Object.fromEntries(Object.entries(locationPages).map(([p,v])=>[p,v.main])))+');\nconst seoMeta={\n'+Object.entries(locationPages).filter(([p])=>newLocationPaths.includes(p)).map(([p,v])=>JSON.stringify(p)+':'+JSON.stringify({title:v.title,description:v.description,canonical:p})).join(',\n')+',');
 const prefix=a4WithLocations.slice(0,a4WithLocations.indexOf('function setMeta('));
 const routeContent=new Function([a1,a2,a3,prefix,'return routes;'].join('\n'))();
+const schemaFunction=a4WithLocations.slice(a4WithLocations.indexOf('function buildSeoGraph('),a4WithLocations.indexOf('function updateSeo('));
+const makeProfileGraph=new Function('liveOrigin',schemaFunction+'\nreturn buildSeoGraph;')(canonical);
 for(const route of [...routes,...aliases,'/siteadmin']){
  const path=join(route.slice(1),'index.html');
- let html=await readFile(newLocationPaths.includes(route)?'autism-adhd-assessments-surrey/index.html':route===accessibilityPath?'privacy-policy/index.html':path,'utf8');
+ let html=await readFile(newLocationPaths.includes(route)?'autism-adhd-assessments-surrey/index.html':route===profilePath?'our-team/index.html':route===accessibilityPath?'privacy-policy/index.html':path,'utf8');
  if(newLocationPaths.includes(route)){
    const page=locationPages[route];
    html=html.replace(/<head>[\s\S]*?<\/head>/,head=>head.replaceAll(canonical+'/autism-adhd-assessments-surrey',canonical+route).replace(/(<script[^>]*id="seo-schema"[^>]*>)([\s\S]*?)(<\/script>)/,(_,a,b,z)=>{const graph=JSON.parse(b);for(const node of graph['@graph']||[]){if(node['@type']==='BreadcrumbList'){const last=node.itemListElement.at(-1);last.name=page.name;last.item=canonical+route;}}return a+JSON.stringify(graph)+z;}));
    html=html.replace('data-review-path="/autism-adhd-assessments-surrey"','data-review-path="'+route+'"');
+ }
+ if(route===profilePath){
+  html=html.replace(/<head>[\s\S]*?<\/head>/,head=>head.replaceAll(canonical+'/our-team',canonical+profilePath));
+  html=html.replace('data-review-path="/our-team"','data-review-path="'+profilePath+'"');
  }
  if(route===accessibilityPath){
    html=html.replaceAll(canonical+'/privacy-policy',canonical+accessibilityPath).replaceAll('Privacy Policy','Accessibility Statement').replaceAll('Privacy and data handling information for Autism &amp; ADHD Assessments Farnham.',accessibilityDescription).replaceAll('Privacy and data handling information for Autism & ADHD Assessments Farnham.',accessibilityDescription).replaceAll('data-review-path="/privacy-policy"','data-review-path="/accessibility-statement"');
@@ -111,6 +123,14 @@ for(const route of [...routes,...aliases,'/siteadmin']){
    if(!routeContent[route])throw Error('Missing prerendered content '+route);
    html=html.replace('<head>','<head><script id="promovo-analytics-consent">'+consentScript+'</script>');
    html=html.replace(/<main id="app">[\s\S]*?<\/main>/,()=>'<main id="app">'+routeContent[route]+'</main>');
+   if(route===profilePath||route==='/our-team'||route==='/'){
+     const oldGraph=html.match(/<script[^>]*id="seo-schema"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+     const web=oldGraph?JSON.parse(oldGraph)['@graph']?.find(x=>x['@type']==='WebPage'):null;
+     const info=searchCopy[route]||{title:web?.name||'Meet the clinical team | Autism Assessments Farnham',description:web?.description||'Meet our multidisciplinary clinical team.'};
+     const graph=makeProfileGraph({...info,canonical:route},routeContent[route]);
+     html=html.replace(/(<script[^>]*id="seo-schema"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,z)=>a+JSON.stringify(graph)+z);
+     if(route===profilePath)html=html.replace(/(<meta property="og:image" content=")[^"]+(")/,(_,a,z)=>a+canonical+'/images/clinicians/lisa-mayatt.webp'+z);
+   }
    html=html.replace(/(\/(?:app[1-4]\.js|styles\.css|portrait-polish\.(?:css|js)|client-review-nov23\.css|navigation-review\.js)\?v=)[^"']+/g,'$120261214home3');
  }
  await mkdir(join(out,route.slice(1)),{recursive:true});
