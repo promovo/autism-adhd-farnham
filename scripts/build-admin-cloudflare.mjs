@@ -114,7 +114,11 @@ if(mainSite){
   console.log('Client access management checks: individual owner only, client denial, cross-origin denial, explicit confirmation, add, revoke, restore, no implicit email.');
   assert.equal((await syntheticPost('/siteadmin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},loginEnv)).status,403);
   const clientEnabledEnv={...centralEnv,SITEADMIN_CENTRAL_CLIENTS_ENABLED:'1'};
-  const clientLogin=await get('/siteadmin',clientEnabledEnv);const clientLoginHTML=await clientLogin.text();assert(clientLoginHTML.includes('/siteadmin/account-login')&&clientLoginHTML.includes('Welcome to SiteAdmin')&&!clientLoginHTML.includes('Welcome back')&&clientLoginHTML.includes('/siteadmin/create-account')&&clientLoginHTML.includes('/siteadmin/forgot-password'));
+  const sharedDenied=await syntheticPost('/siteadmin/login',{password:env.ADMIN_PASSWORD},{...clientEnabledEnv,WORKSPACE_DB:loginMock});assert.equal(sharedDenied.status,403);assert((await sharedDenied.text()).includes('shared password has been retired'));
+  const legacySessionDenied=await get('/siteadmin',clientEnabledEnv,{cookie});assert(!(await legacySessionDenied.text()).includes('Signed in as Client'));
+  assert.equal((await get('/siteadmin/seo-audit.csv',clientEnabledEnv,{cookie})).status,303);
+  const brokenCentral={...clientEnabledEnv,SITEADMIN_SUPABASE_KEY:''};const brokenPage=await get('/siteadmin',brokenCentral);assert(!(await brokenPage.text()).includes('action="/siteadmin/login"'));
+  const clientLogin=await get('/siteadmin',clientEnabledEnv);const clientLoginHTML=await clientLogin.text();assert(!clientLoginHTML.includes('Use original portal password instead')&&!clientLoginHTML.includes('action="/siteadmin/login"'));assert(clientLoginHTML.includes('/siteadmin/account-login')&&clientLoginHTML.includes('Welcome to SiteAdmin')&&!clientLoginHTML.includes('Welcome back')&&clientLoginHTML.includes('/siteadmin/create-account')&&clientLoginHTML.includes('/siteadmin/forgot-password'));
   assert.equal((await syntheticPost('/siteadmin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},{...clientEnabledEnv,WORKSPACE_DB:loginMock})).status,401);
   membershipRole='client';
   const approvedClient=await syntheticPost('/siteadmin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},{...clientEnabledEnv,WORKSPACE_DB:loginMock});assert.equal(approvedClient.status,303);assert(approvedClient.headers.get('set-cookie').includes('__Host-siteadmin_account='+testAccess));

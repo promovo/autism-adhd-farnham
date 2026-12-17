@@ -183,9 +183,11 @@ export default {async fetch(req,env){
  const agencyReady=agencyPassword.length>=20&&agencyPassword!==password;
  const agencySecret=secret+'\u0000promovo-management\u0000'+agencyPassword;
  const access=centralRead(req),identity=access?await centralIdentity(env,access):null;
- const role=access?(identity?.role||''):portalMode!=='client'&&agencyReady&&await authenticated(req,agencySecret)?'agency':portalMode!=='agency'&&await authenticated(req,secret)?'client':'';
+ // Once individual client accounts are enabled, never accept the shared client password or its existing cookies.
+ const legacyClientAllowed=env.SITEADMIN_CENTRAL_CLIENTS_ENABLED!=='1';
+ const role=access?(identity?.role||''):portalMode!=='client'&&agencyReady&&await authenticated(req,agencySecret)?'agency':legacyClientAllowed&&portalMode!=='agency'&&await authenticated(req,secret)?'client':'';
  const legacySignIn=(err='')=>portalMode==='agency'?login(err).replace('Welcome back','Promovo management').replace('Sign in to view website reports and request updates.','Private agency access. Manage client requests, review progress and record communications.').replace('Portal password','Management password'):portalMode==='client'?login(err):login(err).replace('</form>',(agencyReady?'<p class="muted">Use your client password or separate Promovo management password.</p>':'')+'</form>');
- const signIn=(err='')=>centralLoginForm(env,legacySignIn(err),portalMode!=='agency'||agencyReady);
+ const signIn=(err='')=>portalMode==='client'&&!legacyClientAllowed&&!centralConfigured(env)?accountScreen(page,'Secure sign-in temporarily unavailable','Individual account sign-in is not configured. Please contact Promovo.',accountError(err)):centralLoginForm(env,legacySignIn(err),portalMode==='agency'?agencyReady:legacyClientAllowed);
  let report={};try{const parsed=JSON.parse(env.PORTAL_REPORT_JSON||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))report=parsed}catch{}
  const projectUrl=typeof env.PROJECT_DOCUMENT_URL==='string'&&env.PROJECT_DOCUMENT_URL.startsWith('https://docs.google.com/')?env.PROJECT_DOCUMENT_URL:'';
  /* PORTAL_VIEWS */
@@ -301,8 +303,9 @@ export default {async fetch(req,env){
     const h=new Headers(headers);h.set('Location',base+'?password-saved=1');h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',setupCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
    }
    if(path===base+'/login'){
+    if(portalMode==='client'&&!legacyClientAllowed)return response(403,signIn('The original shared password has been retired. Sign in with your authorised email address and individual password.'));
     if(!(env.WORKSPACE_DB?await wsLoginAllowed(req,env.WORKSPACE_DB,secret):limit(req)))return response(429,signIn('Too many sign-in attempts. Please try again later.'));
-    const b=await body(req);const submitted=b.get('password')||'';const agency=portalMode!=='client'&&agencyReady&&await equal(submitted,agencyPassword);const client=portalMode!=='agency'&&await equal(submitted,password);if(!agency&&!client)return response(401,signIn('The password is incorrect.'));
+    const b=await body(req);const submitted=b.get('password')||'';const agency=portalMode!=='client'&&agencyReady&&await equal(submitted,agencyPassword);const client=legacyClientAllowed&&portalMode!=='agency'&&await equal(submitted,password);if(!agency&&!client)return response(401,signIn('The password is incorrect.'));
     if(access){const h=new Headers(headers);h.set('Location',base);h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(await token(agency?agencySecret:secret)));return new Response('',{status:303,headers:h})}
     return redirect(base,{'Set-Cookie':cookie(await token(agency?agencySecret:secret))});
    }
