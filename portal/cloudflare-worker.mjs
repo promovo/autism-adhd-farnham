@@ -120,6 +120,59 @@ function centralAccountPage(identity,page,message=''){
  return accountScreen(page,'My account','Manage your own sign-in details and account security.','<div style="padding:16px;background:#f1f5ee;border-radius:8px"><strong>'+esc(identity.email)+'</strong><p class="muted" style="margin:6px 0 0">Email address · '+esc(identity.role==='agency'?'Promovo administrator':'Client account')+'</p><p class="muted">To change your sign-in email, contact Promovo so we can verify the new address.</p></div>'+accountError(message)+'<h2 style="margin-top:24px">Change password</h2><form method="post" action="'+base+'/account-password"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required maxlength="256">'+passwordFields()+'<button type="submit">Save new password</button></form><p class="muted">Changing your password signs you out. Sign in again using your new password.</p><p><a href="'+base+'/forgot-password">Forgot your current password?</a></p><h2 style="margin-top:24px">Session</h2><form method="post" action="'+base+'/logout"><button class="btn alt">Sign out</button></form><p><a href="'+base+'">Back to dashboard</a></p>');
 }
 
+
+// Owner-only access manager. Client access is a workspace membership, never an
+// internal agency role or a direct database permission. Email is always separate.
+async function caCall(env,access,payload){
+ try{
+  const r=await fetch(env.SITEADMIN_SUPABASE_URL+'/functions/v1/'+'siteadmin-farnham-access-management',{method:'POST',headers:{apikey:env.SITEADMIN_SUPABASE_KEY,Authorization:'Bearer '+access,'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),redirect:'manual',signal:AbortSignal.timeout(20000)});
+  const b=await r.json().catch(()=>null);
+  if(!r.ok||b?.ok!==true)return {ok:false,status:r.status,error:typeof b?.error==='string'?b.error:'Access service unavailable. No change confirmed.'};
+  return b;
+ }catch{return {ok:false,status:503,error:'Access service unavailable. Check the account list before retrying.'}}
+}
+const caDate=value=>{if(!value)return 'Not recorded';const date=new Date(value);return Number.isNaN(date.getTime())?'Not recorded':new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'}).format(date)};
+function caRow(user){
+ const status=!user.active?'Access removed':user.verified?'Email verified':'Awaiting activation';
+ const type=user.active?'revoke':'restore',label=user.active?'Remove access':'Restore access';
+ const confirm=(user.active?'I confirm removal from this workspace.':'I confirm restoration of access to this workspace.');
+ const form=(action,button,caption)=>'<form method="post" action="'+base+'/client-access" style="margin:10px 0"><input type="hidden" name="action" value="'+esc(action)+'"><input type="hidden" name="id" value="'+esc(user.id)+'"><label style="display:flex;align-items:flex-start;gap:8px;font-weight:normal"><input type="checkbox" name="confirm" value="yes" required style="width:auto;margin-top:3px"> '+esc(caption)+'</label><button class="btn alt" type="submit" style="margin-top:8px">'+esc(button)+'</button></form>';
+ return '<div class="card" style="min-width:0;padding:20px"><div style="display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap"><h3 style="overflow-wrap:anywhere;margin:0">'+esc(user.email)+'</h3><span class="ws-status">'+esc(status)+'</span></div><p class="muted">Client only · Account last sign-in (any workspace): '+esc(caDate(user.last_sign_in))+'</p><details><summary style="cursor:pointer;font-weight:600">Manage this account</summary>'+form(type,label,confirm)+(user.active?form('send',user.verified?'Send password reset link':'Send setup link','I confirm an account email may be sent to this address.'):'')+'</details></div>';
+}
+function caPage(page,users,message='',status=200){
+ const active=users.filter(u=>u.active).length,waiting=users.filter(u=>u.active&&!u.verified).length,removed=users.length-active;
+ const header='<div class="ws-growth-summary"><div class="card"><p class="muted">Authorised</p><div class="metric">'+active+'</div></div><div class="card"><p class="muted">Awaiting activation</p><div class="metric">'+waiting+'</div></div><div class="card"><p class="muted">Access removed</p><div class="metric">'+removed+'</div></div></div>';
+ const add='<div class="card" style="margin:18px 0"><h2>Authorise a client email</h2><p>Grant access to this Farnham workspace only. This does not send an email. The client can request their own secure password setup link, or you can send one separately below.</p><form method="post" action="'+base+'/client-access"><input type="hidden" name="action" value="authorize"><label for="client_access_email">Email address</label><input id="client_access_email" name="email" type="email" maxlength="254" autocomplete="email" required><label style="display:flex;align-items:flex-start;gap:8px;font-weight:normal"><input type="checkbox" name="confirm" value="yes" required style="width:auto;margin-top:3px"> I confirm this email should have client access to Farnham.</label><button type="submit">Authorise email address</button></form></div>';
+ const note='<div class="ws-fast-note"><strong>Client access only.</strong> Removing an address blocks its individual login to this workspace immediately. It does not delete the account or revoke other workspaces. The old shared portal password is a separate access method; retire it after individual-account testing.</div>';
+ const contents=(message?'<div class="'+(status>=400?'err':'notice')+'" role="status" style="margin-bottom:16px">'+esc(message)+'</div>':'')+header+add+'<h2>Client accounts</h2><div class="ws-wide-stack">'+(users.length?users.map(caRow).join(''):'<div class="card">No authorised client accounts.</div>')+'</div>'+note+'<div class="card" style="margin-top:18px"><h2>Test as a client</h2><p>Authorise one of your own test mailboxes and open the client account-creation link in a private browser window. Do not use the Promovo owner login for a client test.</p><a class="btn alt" href="'+web+'site'+'admin/create-account" target="_blank" rel="noopener noreferrer">Open client account setup</a></div>';
+ return response(status,wsLayout(page,'client-access','Manage client access',contents,'agency','<div class="ws-top-actions"><a class="btn alt" href="'+base+'?view=settings">Connections &amp; settings</a><a class="btn alt" href="'+base+'/account">My account</a></div>'));
+}
+async function caHandle(req,env,page,identity,access,secret,url){
+ if(portalMode!=='agency')return response(403,'Forbidden');
+ if(identity?.role!=='agency')return response(403,accountScreen(page,'Individual owner sign-in required','Only the verified Promovo owner account can manage client access. The original portal password cannot grant or revoke accounts.','<form method="post" action="'+base+'/logout"><button>Sign out and use your individual account</button></form><p><a href="'+base+'">Back to management</a></p>'));
+ if(req.method!=='GET'&&req.method!=='POST')return response(405,'Method not allowed');
+ if(req.method==='POST'&&req.headers.get('origin')!==url.origin)return response(403,'Invalid request origin');
+ let message='',status=200;
+ if(req.method==='POST'){
+  if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,'Too many access changes. Please try later.');
+  const f=await body(req),action=f.get('action'),id=f.get('id'),address=(f.get('email')||'').trim().toLowerCase();
+  if(f.get('confirm')!=='yes'){message='Confirm the access action before proceeding.';status=400}
+  else if(action==='send'){
+   const list=await caCall(env,access,{action:'list'});const user=list.ok&&Array.isArray(list.users)?list.users.find(u=>u.id===id&&u.active):null;
+   if(!user){message='Only an authorised client address can receive an account link.';status=403}
+   else if(!await accountAddressAllowed(env.WORKSPACE_DB,secret,user.email)){message='Too many account-link requests for this address. Wait before retrying.';status=429}
+   else{const mail=await requestAccountEmail(env,user.email,'client');const outcomes={accepted:'Email provider accepted the secure link. Delivery is not yet confirmed.',rejected:'Email provider rejected the request. Check sender configuration before retrying.',uncertain:'Email delivery outcome is uncertain. Check email-provider logs before retrying.','not-eligible':'This account is no longer eligible. Check the access list.',unconfigured:'Account email is not configured.',unavailable:'Account email service unavailable. No delivery confirmed.'};message=outcomes[mail]||'No email delivery confirmed.';status=mail==='accepted'?200:503}
+  }else if(['authorize','revoke','restore'].includes(action)){
+   const result=await caCall(env,access,{action,confirm:true,...(action==='authorize'?{email:address}:{id})});
+   if(result.ok){message=action==='revoke'?'Individual access removed. Other workspaces and account history are unchanged.':action==='restore'?'Individual client access restored. No email sent.':'Email authorised for this workspace. No email sent.'}
+   else{message=result.error;status=result.status>=400?result.status:503}
+  }else{message='Unknown account action.';status=400}
+ }
+ const list=await caCall(env,access,{action:'list'});
+ if(!list.ok||!Array.isArray(list.users))return response(503,wsLayout(page,'client-access','Manage client access','<div class="card"><h2>Access list unavailable</h2><p>'+esc(message?message+' '+(list.error||''):(list.error||'Please try later.'))+'</p><a class="btn alt" href="'+base+'?view=client-access">Reload access list</a></div>','agency'));
+ return caPage(page,list.users,message,status);
+}
+
 export default {async fetch(req,env){
  const url=new URL(req.url);
  if(url.protocol!=='https:'||!['farnham-siteadmin.pages.dev','admin.autismassessmentsfarnham.co.uk'].includes(url.hostname))return response(404,'Not found');
@@ -187,6 +240,7 @@ export default {async fetch(req,env){
    try{await centralFetch(env,'/auth/v1/logout?scope=global',setup,'POST')}catch{}
    const h=new Headers(headers);h.set('Location',base+'?password-saved=1');h.append('Set-Cookie',setupCookie('',0));h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
   }
+  if((path===base&&url.searchParams.get('view')==='client-access')||path===base+'/client-access')return caHandle(req,env,page,identity,access,secret,url);
   if(portalMode==='agency'&&path===base+'/test-client-invite'){
    if(identity?.role!=='agency')return response(403,page('Owner sign-in required','<main class="login"><div class="loginbox"><h1>Sign in with your individual Promovo account</h1><p>For security, client invitations require the central owner login, not the shared management password.</p><a href="'+base+'">Return to management</a></div></main>'));
    const configuredMail=!!env.SITEADMIN_BREVO_API_KEY&&env.SITEADMIN_NOTIFICATION_SENDER==='info@promovo.co.uk';

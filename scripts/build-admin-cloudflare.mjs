@@ -63,6 +63,7 @@ if(mainSite){
  const agencyCookie=signedAgency.headers.get('set-cookie').split(';')[0];
  const centralEnv={...agencyConfig,SITEADMIN_SUPABASE_URL:'https://ttmijeznufwdwuienrsz.supabase.co',SITEADMIN_SUPABASE_KEY:'sb_publishable_synthetic',SITEADMIN_CLIENT_ID:'3106798e-b660-48f6-b880-eeaa5debe0f9',SITEADMIN_CENTRAL_CLIENTS_ENABLED:'0'};
  const testAccess='synthetic.test.token';let membershipRole='agency',memberActive=true,profileActive=true;
+ let accessRows=[{id:'11111111-1111-4111-8111-111111111111',email:'client-test@example.com',active:true,verified:false,last_sign_in:null}];let accessWrites=0;
  const originalFetch=globalThis.fetch;
  try{
   globalThis.fetch=async(input,options)=>{const u=new URL(input);if(u.hostname!=='ttmijeznufwdwuienrsz.supabase.co')throw Error('Unexpected external request during account test');
@@ -70,6 +71,14 @@ if(mainSite){
    if(u.pathname==='/auth/v1/user')return Response.json({id:'26fa2926-1ac5-41fa-b690-b6f85c892395',email:'synthetic@example.com',email_confirmed_at:'2026-01-01',is_anonymous:false});
    if(u.pathname==='/rest/v1/siteadmin_memberships')return Response.json(memberActive?[{access_role:membershipRole,active:true}]:[]);
    if(u.pathname==='/rest/v1/profiles')return Response.json([{role:'owner',active:profileActive}]);
+   if(u.pathname==='/functions/v1/siteadmin-farnham-access-management'){
+    assert.equal(options.headers.Authorization,'Bearer '+testAccess);const b=JSON.parse(options.body);
+    if(b.action==='list')return Response.json({ok:true,users:accessRows});
+    accessWrites++;assert.equal(b.confirm,true);
+    if(b.action==='authorize'){accessRows.push({id:'22222222-2222-4222-8222-222222222222',email:b.email,active:true,verified:false,last_sign_in:null});}
+    else{const row=accessRows.find(x=>x.id===b.id);if(!row)return Response.json({error:'Client membership not found'},{status:404});row.active=b.action==='restore';}
+    return Response.json({ok:true,email_sent:false});
+   }
    if(u.pathname==='/auth/v1/logout')return Response.json({});
    throw Error('Unexpected account API path');
   };
@@ -89,6 +98,20 @@ if(mainSite){
   memberActive=true;membershipRole='client';const wrongRole=await get('/promovo-admin',centralEnv,{cookie:centralSession});assert(!(await wrongRole.text()).includes('Signed in as Promovo management'));
   membershipRole='agency';profileActive=false;const inactive=await get('/promovo-admin',centralEnv,{cookie:centralSession});assert(!(await inactive.text()).includes('Signed in as Promovo management'));
   profileActive=true;
+  const accessPath='/promovo-admin?view=client-access',accessSubmit='/promovo-admin/client-access',target=accessRows[0].id;
+  const accessPage=await get(accessPath,centralEnv,{cookie:centralSession});assert.equal(accessPage.status,200);const accessHTML=await accessPage.text();assert(accessHTML.includes('Manage client access')&&accessHTML.includes('client-test@example.com')&&accessHTML.includes('Authorise email address')&&accessHTML.includes('Remove access'));
+  assert.equal((await get(accessPath,centralEnv,{cookie:agencyCookie})).status,403);
+  assert.equal((await get(accessPath,centralEnv)).status,403);
+  assert.equal((await syntheticPost(accessSubmit,{action:'revoke',id:target,confirm:'yes'},loginEnv,{cookie:centralSession,origin:'https://example.com'})).status,403);
+  assert.equal((await syntheticPost(accessSubmit,{action:'authorize',email:'new-test@example.com'},loginEnv,{cookie:centralSession})).status,400);assert.equal(accessWrites,0);
+  const added=await syntheticPost(accessSubmit,{action:'authorize',email:'NEW-test@example.com',confirm:'yes'},loginEnv,{cookie:centralSession});assert.equal(added.status,200);assert((await added.text()).includes('No email sent'));assert.equal(accessRows[1].email,'new-test@example.com');
+  const removedAccess=await syntheticPost(accessSubmit,{action:'revoke',id:target,confirm:'yes'},loginEnv,{cookie:centralSession});assert.equal(removedAccess.status,200);assert.equal(accessRows[0].active,false);assert((await removedAccess.text()).includes('Access removed'));
+  const restoredAccess=await syntheticPost(accessSubmit,{action:'restore',id:target,confirm:'yes'},loginEnv,{cookie:centralSession});assert.equal(restoredAccess.status,200);assert.equal(accessRows[0].active,true);
+  membershipRole='client';assert.equal((await get(accessPath,centralEnv,{cookie:centralSession})).status,403);
+  assert.equal((await get('/siteadmin?view=client-access',{...centralEnv,SITEADMIN_CENTRAL_CLIENTS_ENABLED:'1'},{cookie:'__Host-siteadmin_account='+testAccess})).status,403);
+  assert.equal((await syntheticPost('/siteadmin/client-access',{action:'authorize',email:'forbidden@example.com',confirm:'yes'},{...loginEnv,SITEADMIN_CENTRAL_CLIENTS_ENABLED:'1'},{cookie:'__Host-siteadmin_account='+testAccess})).status,403);
+  assert.equal(accessWrites,3);membershipRole='agency';
+  console.log('Client access management checks: individual owner only, client denial, cross-origin denial, explicit confirmation, add, revoke, restore, no implicit email.');
   assert.equal((await syntheticPost('/siteadmin/account-login',{email:'synthetic@example.com',password:'synthetic-password'},loginEnv)).status,403);
   const clientEnabledEnv={...centralEnv,SITEADMIN_CENTRAL_CLIENTS_ENABLED:'1'};
   const clientLogin=await get('/siteadmin',clientEnabledEnv);const clientLoginHTML=await clientLogin.text();assert(clientLoginHTML.includes('/siteadmin/account-login')&&clientLoginHTML.includes('Welcome to SiteAdmin')&&!clientLoginHTML.includes('Welcome back')&&clientLoginHTML.includes('/siteadmin/create-account')&&clientLoginHTML.includes('/siteadmin/forgot-password'));
