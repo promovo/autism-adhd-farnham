@@ -40,7 +40,7 @@ const seoMeta={
 '/adult-autism-assessment':{title:'Private Adult Autism Assessment | Farnham, Surrey',description:'Private adult autism assessment in Farnham, with face-to-face appointments, specialist clinicians and a report. Serving Guildford and nearby areas.',canonical:'/adult-autism-assessment'},
 '/adult-adhd-assessment':{title:'Private Adult ADHD Assessment | Farnham, Surrey',description:'Private adult ADHD assessment in Farnham, Surrey. Face-to-face clinical assessment, comprehensive written report; no medication prescribing.',canonical:'/adult-adhd-assessment'},
 '/combined-adult-autism-adhd-assessment':{title:'Combined Adult Autism & ADHD Assessment | Farnham',description:'Combined autism and ADHD assessment for adults at our Farnham clinic. One integrated pathway, £2,995; see fees and inclusions.',canonical:'/combined-adult-autism-adhd-assessment'},
-'/child-autism-assessment':{title:'Private Child Autism Assessment | Farnham, Surrey',description:'Private child autism assessments from age 2 at our Farnham clinic, welcoming families from across the UK.',canonical:'/child-autism-assessment'},
+'/child-autism-assessment':{title:'Private Child Autism Assessment | Farnham, Surrey',description:'Private autism assessments for children and young people aged 2–17 at our Farnham clinic, welcoming families from across the UK.',canonical:'/child-autism-assessment'},
 '/child-adhd-assessment':{title:'Private Child ADHD Assessment | Farnham, Surrey',description:'Private ADHD assessments for children aged 5+ at our Farnham clinic, with experienced clinicians, a comprehensive written report.',canonical:'/child-adhd-assessment'},
 '/combined-child-autism-adhd-assessment':{title:'Combined Child Autism & ADHD Assessment | Farnham',description:'Combined autism and ADHD assessment for children aged 5+ at our Farnham clinic. One integrated pathway, £2,995; see fees and inclusions.',canonical:'/combined-child-autism-adhd-assessment'},
 '/autism-adhd-women':{title:'Autism & ADHD in Women and Girls | Farnham Assessments',description:'Specialist recognition of masking, subtle presentation and later recognition of Autism and ADHD in women and girls.',canonical:'/autism-adhd-women'},
@@ -234,7 +234,8 @@ const pdaInclusiveRoutes=new Set([
  '/adult-autism-assessment','/child-autism-assessment',
  '/combined-adult-autism-adhd-assessment','/combined-child-autism-adhd-assessment'
 ]);
-const earlyYearsRoutes=new Set(['/child-young-person-assessments','/child-autism-assessment']);
+// The dedicated Child Autism page has its own 2–17 pathway section in its template.
+const earlyYearsRoutes=new Set(['/child-young-person-assessments']);
 function appendClinicallyReviewedDetails(path){
   const app=document.getElementById('app');
   if(!app) return;
