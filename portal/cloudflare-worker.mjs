@@ -114,6 +114,33 @@ async function receiveAislingSecurityAlert(req,env,secret){
  const sent=await sendSecurityAlert(env,address,event,'','aisling');
  return response(sent?200:503,sent?'Accepted':'Unable to confirm notification');
 }
+// Register each workspace with its own credential digest and fixed destination.
+// Never accept a URL, sender, subject or message from a requesting browser.
+const deliverySites=[{digest:'2f0dc32397a857f541d445c381d27296be8b7b1ee040f12846a188814d49e2ee',name:'Oncology Massage Care',origin:'https://oncology-massage-care-c6fe651e59e6.spring-glitter-a4eb.workers.dev',key:'aisling'}];
+async function deliverWorkspaceLink(req,env,secret){
+ if(req.method!=='POST'||portalMode!=='client')return response(405,'Unavailable');
+ const key=req.headers.get('x-workspace-delivery')||'';
+ if(!/^[a-f0-9]{64}$/.test(key))return response(403,'Forbidden');
+ const digest=await setupHash(key),site=deliverySites.find(s=>s.digest===digest);
+ if(!site)return response(403,'Forbidden');
+ if(!accountMailReady(env)||!env.WORKSPACE_DB)return response(503,'Unavailable');
+ const f=await body(req),address=f.get('email')||'',kind=f.get('kind'),token=f.get('token')||'';
+ if(!['welcome','reset'].includes(kind)||!/^[a-f0-9]{64}$/.test(token)||address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))return response(400,'Invalid');
+ if(!await accountAddressAllowed(env.WORKSPACE_DB,secret,'delivery:'+site.key+':'+address.toLowerCase()))return response(429,'Limited');
+ const welcome=kind==='welcome',action=welcome?'Set up your account':'Reset your password';
+ const link=site.origin+'/siteadmin#setup='+kind+'.'+token;
+ const title=site.name+' | SiteAdmin';
+ const note='This single-use link expires in 60 minutes. Choose a password of at least 12 characters. If the link expires, request a new one from SiteAdmin.';
+ const help='If you did not request this email, ignore it. For help, contact info@promovo.co.uk.';
+ const mail={sender:{email:'info@promovo.co.uk',name:'Promovo | SiteAdmin'},to:[{email:address,contactPixelTrackingConsent:false}],subject:action+' – '+title,textContent:[title,action,link,note,help].join('\n\n'),htmlContent:'<div style="font:16px/1.6 Arial;color:#112947"><h2>'+esc(title)+'</h2><p>'+note+'</p><p><a style="display:inline-block;background:#006f70;color:white;padding:12px 20px;border-radius:8px" href="'+esc(link)+'">'+action+'</a></p><p>'+help+'</p></div>',tags:['siteadmin-'+kind]};
+ let delivery='uncertain';
+ try{
+  const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.SITEADMIN_BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},body:JSON.stringify(mail),redirect:'manual',signal:AbortSignal.timeout(7500)});
+  if(r.ok&&(await r.json()).messageId)delivery='accepted';else if(r.status>=400&&r.status<500)delivery='rejected';
+ }catch{}
+ await sendSecurityAlert(env,address,welcome?'activation-requested':'reset-requested',delivery,site.key);
+ return response(delivery==='accepted'?200:delivery==='rejected'?422:503,delivery);
+}
 function accountEmail(type,link,role){
  const invite=type==='invite',title=invite?'Welcome to SiteAdmin':'Reset your password',action=invite?'Set up my account':'Choose a new password',intro=invite?'Your private website and marketing workspace is ready. Create your password using the secure link below, then sign in with your invited email address.':'We received a request to reset the password for your SiteAdmin account. Use the secure link below to choose a new password.';
  const portal=accountUrl(role),privacy=portal+'/account-privacy',support='info@promovo.co.uk',safe=esc(link),fresh=portal+(invite?'/create-account':'/forgot-password');
@@ -228,6 +255,7 @@ export default {async fetch(req,env){
   if(portalMode==='agency'&&((!agencyReady&&!centralConfigured(env))||!env.WORKSPACE_DB))return response(503,page('Management locked','<main class="login"><div class="loginbox">'+brand+'<h1>Management access not configured</h1><p>Contact the website administrator.</p></div></main>'));
   if(req.method==='GET'&&path==='/')return redirect(base);
   if(req.method==='GET'&&path===base+'/account-privacy')return response(200,accountScreen(page,'Account privacy & security','How we use account information in your private SiteAdmin workspace.','<h2>What we use</h2><p>Your business email address, account permissions, authentication events and business workspace activity are used to provide access, support and maintain security. Promovo receives security notifications when an authorised client requests an account link, activates an account or successfully resets or changes a password. These notifications never contain passwords or secure account links. Passwords are handled by our authentication provider; Promovo does not receive your chosen password by email.</p><h2>Service providers</h2><p>SiteAdmin uses Cloudflare for hosting and workspace records, Supabase for account authentication, and Brevo for account emails. Access is restricted by your individual account and workspace permissions.</p><h2>Your choices</h2><p>Account emails are service communications, separate from optional marketing. To request access, correction, deletion or assistance with your business account, contact info@promovo.co.uk. Sign out when using a shared device. Never include patient, diagnostic or clinical information in this workspace.</p><p><a href="'+web+'privacy-policy/">Clinic website privacy policy</a></p><p><a href="'+base+'">Return to SiteAdmin</a></p>'));
+  if(path===base+'/internal-workspace-email')return deliverWorkspaceLink(req,env,secret);
   if(path===base+'/internal-security-alert')return receiveAislingSecurityAlert(req,env,secret);
   if(req.method==='GET'&&path===base+'/account-ui.js')return response(200,accountScript,{'Content-Type':'application/javascript; charset=utf-8'});
   if((path===base+'/forgot-password'||(portalMode==='client'&&path===base+'/create-account'))&&centralConfigured(env)&&env.WORKSPACE_DB){
