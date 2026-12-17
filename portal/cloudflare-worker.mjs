@@ -87,6 +87,19 @@ const setupHash=async t=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256'
 const validEmailToken=t=>typeof t==='string'&&/^(?:[a-fA-F0-9]{56}|[a-fA-F0-9]{64})$/.test(t);
 const accountUrl=role=>web+(role==='agency'?'promovo-admin':'site'+'admin');
 const accountMailReady=env=>!!env.SITEADMIN_BREVO_API_KEY&&env.SITEADMIN_NOTIFICATION_SENDER==='info@promovo.co.uk';
+// Only an authorised client event reaches this function. Keep the notice separate
+// from the client email; never copy a token, URL with a token, or password.
+async function sendSecurityAlert(env,address,event,delivery=''){
+ if(!accountMailReady(env))return;
+ const labels={'activation-requested':'Account activation link requested','reset-requested':'Password reset link requested','activated':'Account activated successfully','reset-completed':'Password reset completed','password-changed':'Password changed successfully','setup-completed':'Account password setup completed'};
+ const label=labels[event];if(!label||typeof address!=='string'||address.length>254||!/^\S+@\S+\.\S+$/.test(address))return;
+ const timestamp=new Date().toISOString(),site='Autism & ADHD Assessments Farnham',url=accountUrl('client'),mailStatus={accepted:'Client email accepted by provider (delivery not confirmed)',rejected:'Client email rejected by provider',uncertain:'Client email delivery uncertain'}[delivery]||'';
+ const textContent=['SiteAdmin security notification',label,'Client email: '+address,'Website: '+site+' ('+url+')','Date/time (UTC): '+timestamp,mailStatus,'No password or secure account link is included.'].filter(Boolean).join('\n');
+ try{
+  const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.SITEADMIN_BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},body:JSON.stringify({sender:{email:'info@promovo.co.uk',name:'Promovo | SiteAdmin Security'},to:[{email:'info@promovo.co.uk'}],subject:'SiteAdmin security: '+label+' — Farnham',textContent,tags:['siteadmin-security-alert',event]}),redirect:'manual',signal:AbortSignal.timeout(4000)});
+  const b=await r.json().catch(()=>null);if(!r.ok||!b?.messageId)console.warn('SiteAdmin security alert not accepted:',event,r.status);
+ }catch(e){console.warn('SiteAdmin security alert delivery uncertain:',event,e?.name||'Error')}
+}
 function accountEmail(type,link,role){
  const invite=type==='invite',title=invite?'Welcome to SiteAdmin':'Reset your password',action=invite?'Set up my account':'Choose a new password',intro=invite?'Your private website and marketing workspace is ready. Create your password using the secure link below, then sign in with your invited email address.':'We received a request to reset the password for your SiteAdmin account. Use the secure link below to choose a new password.';
  const portal=accountUrl(role),privacy=portal+'/account-privacy',support='info@promovo.co.uk',safe=esc(link),fresh=portal+(invite?'/create-account':'/forgot-password');
@@ -98,7 +111,10 @@ async function sendAccountEmail(env,address,type,t,role){
  if(!accountMailReady(env)||!validEmailToken(t))return 'unconfigured';
  const link=accountUrl(role)+(type==='invite'?'/accept-invite':'/reset-password')+'?token_hash='+encodeURIComponent(t);
  const content=accountEmail(type,link,role);
- try{const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.SITEADMIN_BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},body:JSON.stringify({...content,sender:{email:'info@promovo.co.uk',name:'Promovo | SiteAdmin'},replyTo:{email:'info@promovo.co.uk',name:'Promovo support'},to:[{email:address,contactPixelTrackingConsent:false}],tags:['siteadmin-account-'+type]}),redirect:'manual',signal:AbortSignal.timeout(10000)});const b=await r.json().catch(()=>null);return r.ok&&b?.messageId?'accepted':r.status>=400&&r.status<500?'rejected':'uncertain'}catch{return 'uncertain'}
+ let delivery='uncertain';
+ try{const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.SITEADMIN_BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},body:JSON.stringify({...content,sender:{email:'info@promovo.co.uk',name:'Promovo | SiteAdmin'},replyTo:{email:'info@promovo.co.uk',name:'Promovo support'},to:[{email:address,contactPixelTrackingConsent:false}],tags:['siteadmin-account-'+type]}),redirect:'manual',signal:AbortSignal.timeout(10000)});const b=await r.json().catch(()=>null);delivery=r.ok&&b?.messageId?'accepted':r.status>=400&&r.status<500?'rejected':'uncertain'}catch{}
+ if(role==='client')await sendSecurityAlert(env,address,type==='invite'?'activation-requested':'reset-requested',delivery);
+ return delivery;
 }
 async function requestAccountEmail(env,address,role){
  if(!accountMailReady(env)||!env.SITEADMIN_ACCOUNT_EMAIL_SECRET)return 'unconfigured';
@@ -197,7 +213,7 @@ export default {async fetch(req,env){
   if(!configured)return response(503,page('Portal locked','<main class="login"><div class="loginbox">'+brand+'<h1>Secure access not activated</h1><p>The website administrator needs to configure portal access. No private information is available.</p><p><a href="'+web+'">Return to website</a></p></div></main>'));
   if(portalMode==='agency'&&((!agencyReady&&!centralConfigured(env))||!env.WORKSPACE_DB))return response(503,page('Management locked','<main class="login"><div class="loginbox">'+brand+'<h1>Management access not configured</h1><p>Contact the website administrator.</p></div></main>'));
   if(req.method==='GET'&&path==='/')return redirect(base);
-  if(req.method==='GET'&&path===base+'/account-privacy')return response(200,accountScreen(page,'Account privacy & security','How we use account information in your private SiteAdmin workspace.','<h2>What we use</h2><p>Your business email address, account permissions, authentication events and business workspace activity are used to provide access, support and maintain security. Passwords are handled by our authentication provider; Promovo does not receive your chosen password by email.</p><h2>Service providers</h2><p>SiteAdmin uses Cloudflare for hosting and workspace records, Supabase for account authentication, and Brevo for account emails. Access is restricted by your individual account and workspace permissions.</p><h2>Your choices</h2><p>Account emails are service communications, separate from optional marketing. To request access, correction, deletion or assistance with your business account, contact info@promovo.co.uk. Sign out when using a shared device. Never include patient, diagnostic or clinical information in this workspace.</p><p><a href="'+web+'privacy-policy/">Clinic website privacy policy</a></p><p><a href="'+base+'">Return to SiteAdmin</a></p>'));
+  if(req.method==='GET'&&path===base+'/account-privacy')return response(200,accountScreen(page,'Account privacy & security','How we use account information in your private SiteAdmin workspace.','<h2>What we use</h2><p>Your business email address, account permissions, authentication events and business workspace activity are used to provide access, support and maintain security. Promovo receives security notifications when an authorised client requests an account link, activates an account or successfully resets or changes a password. These notifications never contain passwords or secure account links. Passwords are handled by our authentication provider; Promovo does not receive your chosen password by email.</p><h2>Service providers</h2><p>SiteAdmin uses Cloudflare for hosting and workspace records, Supabase for account authentication, and Brevo for account emails. Access is restricted by your individual account and workspace permissions.</p><h2>Your choices</h2><p>Account emails are service communications, separate from optional marketing. To request access, correction, deletion or assistance with your business account, contact info@promovo.co.uk. Sign out when using a shared device. Never include patient, diagnostic or clinical information in this workspace.</p><p><a href="'+web+'privacy-policy/">Clinic website privacy policy</a></p><p><a href="'+base+'">Return to SiteAdmin</a></p>'));
   if(req.method==='GET'&&path===base+'/account-ui.js')return response(200,accountScript,{'Content-Type':'application/javascript; charset=utf-8'});
   if((path===base+'/forgot-password'||(portalMode==='client'&&path===base+'/create-account'))&&centralConfigured(env)&&env.WORKSPACE_DB){
    const creating=path===base+'/create-account';
@@ -225,12 +241,12 @@ export default {async fetch(req,env){
    const verified=await centralIdentity(env,session?.access_token);
    if(!verified)return response(401,view('','This link is expired, used, or not authorised for this workspace.'));
    const hash=await setupHash(session.access_token),expires=Date.now()+Math.min(600,Number(session.expires_in)||600)*1000;
-   await env.WORKSPACE_DB.batch([env.WORKSPACE_DB.prepare('DELETE FROM account_setup_sessions WHERE expires<=?').bind(Date.now()),env.WORKSPACE_DB.prepare('INSERT INTO account_setup_sessions(token_hash,expires,user_id,consumed) VALUES(?,?,?,0)').bind(hash,expires,verified.id)]);
+   await env.WORKSPACE_DB.batch([env.WORKSPACE_DB.prepare('DELETE FROM account_setup_sessions WHERE expires<=?').bind(Date.now()),env.WORKSPACE_DB.prepare('INSERT INTO account_setup_sessions(token_hash,expires,user_id,consumed,setup_kind) VALUES(?,?,?,0,?)').bind(hash,expires,verified.id,type)]);
    const h=new Headers(headers);h.set('Location',base+'/choose-password');h.set('Referrer-Policy','strict-origin');h.append('Set-Cookie',setupCookie(session.access_token,Math.min(600,Number(session.expires_in)||600)));h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
   }
   if(path===base+'/choose-password'&&centralConfigured(env)&&env.WORKSPACE_DB){
    const setup=setupRead(req),verified=setup?await centralIdentity(env,setup):null;
-   const hash=verified?await setupHash(setup):'',record=verified?await env.WORKSPACE_DB.prepare('SELECT user_id,expires,consumed FROM account_setup_sessions WHERE token_hash=?').bind(hash).first():null;
+   const hash=verified?await setupHash(setup):'',record=verified?await env.WORKSPACE_DB.prepare('SELECT user_id,expires,consumed,setup_kind FROM account_setup_sessions WHERE token_hash=?').bind(hash).first():null;
    if(!verified||!record||record.user_id!==verified.id||record.expires<=Date.now()||record.consumed!==0)return response(401,accountScreen(page,'Link expired','Please request another secure link to continue.','<a class="btn" href="'+base+'/forgot-password">Request a new link</a>'));
    const form=(err='')=>accountScreen(page,'Choose your password','Your email address has been verified. Please choose and save your password within 10 minutes of verification to access the workspace.','<p style="padding:12px;background:#f1f5ee;border-radius:8px"><strong>'+esc(verified.email)+'</strong></p>'+accountError(err)+'<form method="post" action="'+base+'/choose-password">'+passwordFields()+'<button type="submit">Save password &amp; continue</button></form>');
    if(req.method==='GET')return response(200,form(),{'Referrer-Policy':'strict-origin'});
@@ -242,6 +258,7 @@ export default {async fetch(req,env){
    let updated=null;try{updated=await centralFetch(env,'/auth/v1/user',setup,'PUT',{password:pw})}catch{}
    if(updated?.id!==verified.id)return response(400,accountScreen(page,'Password not saved','The authentication service did not confirm the change. Request a fresh link to try again.','<a class="btn" href="'+base+'/forgot-password">Request a fresh link</a>'));
    await env.WORKSPACE_DB.prepare('DELETE FROM account_setup_sessions WHERE token_hash=?').bind(hash).run();
+   if(verified.role==='client')await sendSecurityAlert(env,verified.email,record.setup_kind==='invite'?'activated':record.setup_kind==='recovery'?'reset-completed':'setup-completed');
    try{await centralFetch(env,'/auth/v1/logout?scope=global',setup,'POST')}catch{}
    const h=new Headers(headers);h.set('Location',base+'?password-saved=1');h.append('Set-Cookie',setupCookie('',0));h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
   }
@@ -300,6 +317,7 @@ export default {async fetch(req,env){
     if(check?.id!==identity.id)return response(401,centralAccountPage(identity,page,'Your current password could not be verified. Try again or request a reset link.'));
     const changed=await centralFetch(env,'/auth/v1/user',verified.access_token,'PUT',{password:next});
     if(!changed?.id||changed.id!==identity.id)return response(400,centralAccountPage(identity,page,'The new password could not be saved. Try a different, longer password.'));
+    if(identity.role==='client')await sendSecurityAlert(env,identity.email,'password-changed');
     try{await centralFetch(env,'/auth/v1/logout?scope=global',verified.access_token,'POST')}catch{}
     const h=new Headers(headers);h.set('Location',base+'?password-saved=1');h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',setupCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
    }
