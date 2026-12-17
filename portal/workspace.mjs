@@ -1,10 +1,10 @@
 
 // Main-site workspace, deliberately separate from the public site and legacy Render portal.
 // D1 stores business-only requests and communication events; no clinical records.
-const wsNav=[['overview','Overview'],['insights','Insights & updates'],['help','Ask Promovo'],['eva','Ask Eva'],['eva-log','Eva conversations'],['submit','Submit a request'],['website','My website & images'],['requests','Change requests'],['communications','Communications'],['analytics','Website analytics'],['seo','SEO & AI search'],['ads','Google Ads'],['local','Local visibility'],['reports','Reports & documents'],['marketing','Marketing overview'],['newsletter','Newsletters'],['blog','Blog & articles'],['email','Email marketing'],['social','Social media'],['calendar','Content calendar'],['growth','Growth opportunities'],['recommendations','Recommendations'],['offers','Special offers'],['quotes','Quotes & proposals'],['billing','Work, invoices & payments'],['settings','Connections & settings']];
+const wsNav=[['overview','Overview'],['insights','Insights & updates'],['help','Ask Promovo'],['eva','Ask Eva'],['eva-log','Eva conversations'],['submit','Submit a request'],['website','My website & images'],['requests','Change requests'],['communications','Communications'],['analytics','Website analytics'],['seo','SEO & AI search'],['ads','Google Ads'],['local','Local visibility'],['reports','Reports & documents'],['marketing','Marketing overview'],['newsletter','Newsletters'],['blog','Blog & articles'],['email','Email marketing'],['social','Social media'],['calendar','Content calendar'],['growth','Growth opportunities'],['recommendations','Recommendations'],['offers','Special offers'],['quotes','Quotes & proposals'],['billing','Work, invoices & payments'],['settings','Connections & settings'],['client-access','Manage client access']];
 
-const wsNavGroups=[["Workspace",["overview","website","insights","communications","requests"]],["Performance",["analytics","seo","ads","local","reports"]],["Digital marketing",["marketing","newsletter","blog","email","social","calendar"]],["Grow your business",["growth","recommendations","offers","quotes","billing"]],["Agency management",["settings"]]];
-function wsNavigation(view,role){return wsNavGroups.map(([title,ids])=>{const links=ids.map(id=>wsNav.find(x=>x[0]===id)).filter(x=>x&&(x[0]!=='settings'||role==='agency'));return links.length?'<div class="ws-nav-heading">'+esc(title)+'</div><nav aria-label="'+esc(title)+'">'+links.map(([v,l])=>'<a href="'+wsView(v)+'"'+(v===view?' class="active" aria-current="page"':'')+'>'+esc(l)+'</a>').join('')+'</nav>':''}).join('')}
+const wsNavGroups=[["Workspace",["overview","website","insights","communications","requests"]],["Performance",["analytics","seo","ads","local","reports"]],["Digital marketing",["marketing","newsletter","blog","email","social","calendar"]],["Grow your business",["growth","recommendations","offers","quotes","billing"]],["Agency management",["client-access","settings"]]];
+function wsNavigation(view,role){return wsNavGroups.map(([title,ids])=>{const links=ids.map(id=>wsNav.find(x=>x[0]===id)).filter(x=>x&&(!['settings','client-access'].includes(x[0])||role==='agency'));return links.length?'<div class="ws-nav-heading">'+esc(title)+'</div><nav aria-label="'+esc(title)+'">'+links.map(([v,l])=>'<a href="'+wsView(v)+'"'+(v===view?' class="active" aria-current="page"':'')+'>'+esc(l)+'</a>').join('')+'</nav>':''}).join('')}
 
 const wsPages=wsPageInventory.map(p=>[p.path,p.label]).concat([['All pages','Across the website']]);
 const wsImages=[
@@ -720,7 +720,7 @@ async function wsMarketingPost(req,env,db,role,path,url){
 
 async function wsDashboard(req,env,report,projectUrl,page,role='client',extra=''){
  const db=env.WORKSPACE_DB,u=new URL(req.url),p=u.searchParams;
- const view=wsNav.some(x=>x[0]===p.get('view')&&(x[0]!=='settings'||role==='agency'))?p.get('view'):'overview';
+ const view=wsNav.some(x=>x[0]===p.get('view')&&(!['settings','client-access'].includes(x[0])||role==='agency'))?p.get('view'):'overview';
  const title=wsNav.find(x=>x[0]===view)[1];
  let ga4=null;
  try{const row=await wsOne(db,"SELECT payload FROM marketing_snapshots WHERE source=? ORDER BY period_end DESC LIMIT 1",['GA4 aggregate']);const parsed=row?JSON.parse(row.payload):null;if(parsed?.propertyId==='568937261'&&parsed?.period&&parsed?.verifiedDate)ga4=parsed}catch{}
