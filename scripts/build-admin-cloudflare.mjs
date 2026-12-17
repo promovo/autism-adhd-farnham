@@ -300,6 +300,13 @@ if(mainSite){
  assert(quoteBatch.length===3&&quoteBatch[0].sql.includes("status='Approved'")&&quoteBatch[1].sql.includes('INSERT INTO requests'));
  console.log('Commercial checks: client-safe recommendation, quote and billing views, agency-only writes, stale approval rejection, atomic quote/work creation.');
  const growth=await get('/siteadmin?view=recommendations',reportEnv,{cookie});const growthHtml=await growth.text();assert.equal(growth.status,200);assert(growthHtml.includes('Your growth roadmap')&&growthHtml.includes('ws-service-panel')&&growthHtml.includes('360°'));
+ for(const view of ["overview","website","insights","communications","requests","analytics","seo","ads","local","reports","marketing","newsletter","blog","email","social","calendar","growth","recommendations","offers","quotes","billing","help","submit"]){
+   const result=await get('/siteadmin?view='+view,reportEnv,{cookie});
+   assert.equal(result.status,200,view);
+   const body=await result.text();
+   assert(!/Ask Eva|Eva conversation|view=eva|chat=open|data-eva-root|\/eva-client\.js/i.test(body),'Client Eva link in '+view);
+   if(view==='social')assert(body.includes('Social media planner'));
+ }
  const clientEva=await get('/siteadmin?view=eva&question=search',reportEnv,{cookie});assert.equal(clientEva.status,303);assert(clientEva.headers.get('location').includes('view=help'));
  const eva=await get('/promovo-admin?view=eva&question=search',reportEnv,{cookie:agencyCookie});const evaHtml=await eva.text();assert.equal(eva.status,200);assert(evaHtml.includes('Meet Eva')&&evaHtml.includes('Send message')&&evaHtml.includes('Conversation log')&&!providerLink.test(evaHtml));
  const actionCentre=await get('/siteadmin',reportEnv,{cookie});const actionHtml=await actionCentre.text();assert(actionHtml.includes('Action centre')&&actionHtml.includes('Ask Promovo')&&!actionHtml.includes('>Ask Eva<')&&!actionHtml.includes('data-eva-root')&&!actionHtml.includes('/eva-client.js'));

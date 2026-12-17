@@ -111,7 +111,12 @@ function alignAbsolute(html){
 }
 // CTR improvements based on the pre-launch Search Console baseline. No new clinical claims.
 const searchCopy={
- '/child-autism-assessment':{title:'Private Child Autism Assessment (2–17) | Farnham, Surrey',description:'Private autism assessments for ages 2–17 in Farnham, Surrey. Each assessment includes a face-to-face appointment, a detailed report and a feedback call.'},
+ '/adult-autism-assessment':{"title": "Private Adult Autism Assessment | Farnham, Surrey", "description": "Private adult autism assessment in Farnham, Surrey, for £1,995. Find out what happens at your appointment and what your diagnostic report includes."},
+ '/adult-adhd-assessment':{"title": "Private Adult ADHD Assessment | Farnham, Surrey", "description": "Private adult ADHD assessment in Farnham, Surrey, for £1,795. Includes a face-to-face appointment and written report. The clinic does not prescribe medication."},
+ '/child-adhd-assessment':{"title": "Private Child ADHD Assessment (5+) | Farnham, Surrey", "description": "Private ADHD assessments for children aged 5 and over in Farnham, Surrey. The £1,795 fee includes a face-to-face appointment and a written report."},
+ '/combined-child-autism-adhd-assessment':{"title": "Combined Autism & ADHD Assessment for Children | Farnham", "description": "Explore a combined autism and ADHD assessment for children aged 5 and over in Farnham, Surrey. See what the £2,995 fee covers and how to book."},
+ '/combined-adult-autism-adhd-assessment':{"title": "Combined Autism & ADHD Assessment for Adults | Farnham", "description": "A combined adult autism and ADHD assessment in Farnham, Surrey, costs £2,995. Learn how the team considers both conditions and what happens next."},
+ '/child-autism-assessment':{"title": "Private Child Autism Assessment (2–17) | Farnham, Surrey", "description": "Private autism assessments for ages 2–17 in Farnham, Surrey. The £1,995 fee includes a face-to-face appointment, a detailed report and a feedback call."},
  '/':{title:'Private Autism & ADHD Assessments Farnham | Surrey Clinic',description:'Private face-to-face autism and ADHD assessments for adults and children in Farnham, Surrey. Typical enquiry-to-clinic wait: 1–3 weeks. Explore fees and assessment options.'},
  '/fees':{title:'Autism & ADHD Assessment Costs & Fees | Farnham, Surrey',description:'Compare private autism, ADHD and combined assessment fees for adults and children in Farnham, Surrey. See what is included, report and feedback arrangements, and how to enquire.'},
  '/faq':{title:'Autism & ADHD Assessment FAQs | Fees, Reports & Wait Times',description:'Find answers about private autism and ADHD assessments in Farnham, Surrey: assessment steps, waiting times, fees, reports, feedback, PDA and female presentation.'},
@@ -242,11 +247,16 @@ for(const route of [...routes,...aliases,'/siteadmin']){
    if(!routeContent[route])throw Error('Missing prerendered content '+route);
    html=html.replace('<head>','<head><script id="promovo-analytics-consent">'+consentScript+'</script>');
    html=html.replace(/<main id="app">[\s\S]*?<\/main>/,()=>'<main id="app">'+routeContent[route]+'</main>');
-   if(route===directoryPath||route===profilePath||route==='/our-team'||route==='/'||Object.hasOwn(locationPages,route)){
+   const pricedAssessment=["/adult-autism-assessment", "/adult-adhd-assessment", "/child-adhd-assessment", "/combined-child-autism-adhd-assessment", "/combined-adult-autism-adhd-assessment", "/child-autism-assessment"].includes(route);
+   if(pricedAssessment||route===directoryPath||route===profilePath||route==='/our-team'||route==='/'||Object.hasOwn(locationPages,route)){
      const oldGraph=html.match(/<script[^>]*id="seo-schema"[^>]*>([\s\S]*?)<\/script>/)?.[1];
      const web=oldGraph?JSON.parse(oldGraph)['@graph']?.find(x=>x['@type']==='WebPage'):null;
      const info=searchCopy[route]||{title:web?.name||'Meet the clinical team | Autism Assessments Farnham',description:web?.description||'Meet our multidisciplinary clinical team.'};
      const graph=makeProfileGraph({...info,canonical:route},routeContent[route]);
+     if(pricedAssessment){
+       const offer=graph['@graph'].find(n=>n['@type']==='Service')?.offers;
+       if(!offer||!info.description.includes('£'+offer.price.toLocaleString('en-GB')))throw Error('Check assessment fee '+route);
+     }
      html=html.replace(/(<script[^>]*id="seo-schema"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,z)=>a+JSON.stringify(graph)+z);
      if(route===profilePath)html=html.replace(/(<meta property="og:image" content=")[^"]+(")/,(_,a,z)=>a+canonical+'/images/clinicians/lisa-mayatt.webp'+z);
    }

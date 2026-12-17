@@ -191,14 +191,16 @@ for(const [path,p] of Object.entries(locationPages)){
  if(!group[1].some(x=>x[0]===path))group[1].push([path,p.name]);
 }
 export const pageDates={
+  "/combined-child-autism-adhd-assessment": "2026-12-17",
+  "/adult-autism-assessment": "2026-12-17",
   "/child-autism-assessment": "2026-12-17",
   "/": "2026-12-15",
   "/our-team": "2026-12-15",
   "/lisa-mayatt": "2026-12-15",
   "/autism-assessment-under-fives": "2026-12-15",
-  "/adult-adhd-assessment": "2026-12-15",
-  "/child-adhd-assessment": "2026-12-15",
-  "/combined-adult-autism-adhd-assessment": "2026-12-15",
+  "/adult-adhd-assessment": "2026-12-17",
+  "/child-adhd-assessment": "2026-12-17",
+  "/combined-adult-autism-adhd-assessment": "2026-12-17",
   "/post-assessment-advice": "2026-12-15",
   "/autism-adhd-assessments-surrey": "2026-12-15",
   "/autism-adhd-assessments-guildford": "2026-12-15",

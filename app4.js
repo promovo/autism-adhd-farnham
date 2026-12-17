@@ -109,7 +109,8 @@ function buildSeoGraph(data,html){
     const svc=graph.find(x=>x['@type']==='Service');
     svc['@id']=liveOrigin+data.canonical+'#assessment';
     svc.serviceType=serviceRoutes[data.canonical];
-    if(data.canonical.startsWith('/combined-'))svc.offers={'@type':'Offer',price:2995,priceCurrency:'GBP',url:liveOrigin+'/fees'};
+    const fee=html.match(/<p class="assessment-price"><strong>Price: £([\d,]+)<\/strong>/);
+    if(fee)svc.offers={'@type':'Offer',price:Number(fee[1].replaceAll(',','')),priceCurrency:'GBP',url:liveOrigin+'/fees'};
   }
   const plain=s=>s.replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim();
   if(data.canonical==='/faq'||data.canonical.startsWith('/autism-adhd-assessments-')){
