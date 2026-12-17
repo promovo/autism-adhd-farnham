@@ -171,7 +171,7 @@ const routeContent=new Function([a1,a2,a3,a4WithDirectory.slice(0,a4WithDirector
 const childAutismMain=routeContent['/child-autism-assessment'];
 const childSections=[...childAutismMain.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/g)].map(m=>m[0]);
 const [,childIntro,childEarlyYears]=childSections;
-if(!childIntro?.includes('class="split"')||!childIntro.includes('aged 2–17</h2>')||
+if(!childIntro?.includes('class="split"')||!childIntro.includes('<span style="white-space:nowrap">aged 2–17</span></h2>')||
    !childIntro.includes('href="/child-pre-booking" data-link>Child Pre-Booking Form</a>')||
    childIntro.indexOf('aged 2–17')>childIntro.indexOf('Child Pre-Booking Form')||
    !childEarlyYears?.includes('Joint face-to-face assessment for under-fives')||
