@@ -211,7 +211,9 @@ export default {async fetch(req,env){
   if((path===base+'/accept-invite'&&portalMode==='client'||path===base+'/reset-password')&&centralConfigured(env)&&env.WORKSPACE_DB){
    const invite=path===base+'/accept-invite',type=invite?'invite':'recovery';
    const view=(t='',error='')=>accountScreen(page,invite?'Welcome to your workspace':'Reset your password',invite?'Activate your account using your secure invitation.':'Confirm your secure link to choose a new password.',accountError(error)+(validEmailToken(t)?'<form method="post" action="'+base+(invite?'/accept-invite':'/reset-password')+'"><input type="hidden" name="token_hash" value="'+esc(t)+'"><button type="submit">'+(invite?'Continue to account setup':'Continue to reset password')+'</button></form>':'<p>This link is incomplete, expired or has already been used.</p><a class="btn" href="'+base+'/forgot-password">Request a new link</a>')+'<p><a href="'+base+'">Back to sign in</a></p>');
-   if(req.method==='GET')return response(200,view(url.searchParams.get('token_hash')||''),{'Referrer-Policy':'no-referrer'});
+   // no-referrer makes a browser's form POST Origin null. strict-origin preserves
+   // the origin check without revealing the invitation token in a Referer header.
+   if(req.method==='GET')return response(200,view(url.searchParams.get('token_hash')||''),{'Referrer-Policy':'strict-origin'});
    if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return response(403,'Invalid request origin');
    if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,view('','Too many attempts. Please try again later.'));
    const f=await body(req),t=f.get('token_hash');
@@ -221,14 +223,14 @@ export default {async fetch(req,env){
    if(!verified)return response(401,view('','This link is expired, used, or not authorised for this workspace.'));
    const hash=await setupHash(session.access_token),expires=Date.now()+Math.min(600,Number(session.expires_in)||600)*1000;
    await env.WORKSPACE_DB.batch([env.WORKSPACE_DB.prepare('DELETE FROM account_setup_sessions WHERE expires<=?').bind(Date.now()),env.WORKSPACE_DB.prepare('INSERT INTO account_setup_sessions(token_hash,expires,user_id,consumed) VALUES(?,?,?,0)').bind(hash,expires,verified.id)]);
-   const h=new Headers(headers);h.set('Location',base+'/choose-password');h.set('Referrer-Policy','no-referrer');h.append('Set-Cookie',setupCookie(session.access_token,Math.min(600,Number(session.expires_in)||600)));h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
+   const h=new Headers(headers);h.set('Location',base+'/choose-password');h.set('Referrer-Policy','strict-origin');h.append('Set-Cookie',setupCookie(session.access_token,Math.min(600,Number(session.expires_in)||600)));h.append('Set-Cookie',centralCookie('',0));h.append('Set-Cookie',cookie(''));return new Response('',{status:303,headers:h});
   }
   if(path===base+'/choose-password'&&centralConfigured(env)&&env.WORKSPACE_DB){
    const setup=setupRead(req),verified=setup?await centralIdentity(env,setup):null;
    const hash=verified?await setupHash(setup):'',record=verified?await env.WORKSPACE_DB.prepare('SELECT user_id,expires,consumed FROM account_setup_sessions WHERE token_hash=?').bind(hash).first():null;
    if(!verified||!record||record.user_id!==verified.id||record.expires<=Date.now()||record.consumed!==0)return response(401,accountScreen(page,'Link expired','Please request another secure link to continue.','<a class="btn" href="'+base+'/forgot-password">Request a new link</a>'));
    const form=(err='')=>accountScreen(page,'Choose your password','Your email address has been verified. Create your own password to access the workspace.','<p style="padding:12px;background:#f1f5ee;border-radius:8px"><strong>'+esc(verified.email)+'</strong></p>'+accountError(err)+'<form method="post" action="'+base+'/choose-password">'+passwordFields()+'<button type="submit">Save password &amp; continue</button></form>');
-   if(req.method==='GET')return response(200,form(),{'Referrer-Policy':'no-referrer'});
+   if(req.method==='GET')return response(200,form(),{'Referrer-Policy':'strict-origin'});
    if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return response(403,'Invalid request origin');
    if(!await wsLoginAllowed(req,env.WORKSPACE_DB,secret))return response(429,form('Too many attempts. Please try again later.'));
    const f=await body(req),pw=f.get('new_password')||'';
