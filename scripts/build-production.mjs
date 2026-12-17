@@ -111,7 +111,7 @@ function alignAbsolute(html){
 }
 // CTR improvements based on the pre-launch Search Console baseline. No new clinical claims.
 const searchCopy={
- '/child-autism-assessment':{title:'Private Child Autism Assessment | Farnham, Surrey',description:'Private autism assessments for children and young people aged 2–17 at our Farnham clinic, welcoming families from across the UK.'},
+ '/child-autism-assessment':{title:'Private Child Autism Assessment (2–17) | Farnham, Surrey',description:'Private autism assessments for ages 2–17 in Farnham, Surrey. Each assessment includes a face-to-face appointment, a detailed report and a feedback call.'},
  '/':{title:'Private Autism & ADHD Assessments Farnham | Surrey Clinic',description:'Private face-to-face autism and ADHD assessments for adults and children in Farnham, Surrey. Typical enquiry-to-clinic wait: 1–3 weeks. Explore fees and assessment options.'},
  '/fees':{title:'Autism & ADHD Assessment Costs & Fees | Farnham, Surrey',description:'Compare private autism, ADHD and combined assessment fees for adults and children in Farnham, Surrey. See what is included, report and feedback arrangements, and how to enquire.'},
  '/faq':{title:'Autism & ADHD Assessment FAQs | Fees, Reports & Wait Times',description:'Find answers about private autism and ADHD assessments in Farnham, Surrey: assessment steps, waiting times, fees, reports, feedback, PDA and female presentation.'},
@@ -167,9 +167,18 @@ const homeRuntime=[
 new Function(homeRuntime);
 await writeFile(join(out,'home-interactions.js'),homeRuntime);
 const routeContent=new Function([a1,a2,a3,a4WithDirectory.slice(0,a4WithDirectory.indexOf('function setMeta(')),'return routes;'].join('\n'))();
-// Child autism is the whole 2–17 pathway, not the specialist under-five pathway.
+// The main age range and form belong in the first split section, before the original specialist panel.
 const childAutismMain=routeContent['/child-autism-assessment'];
-if(!childAutismMain?.includes('aged 2–17')||!childAutismMain.includes('<h2>Autism assessments for ages 2–17</h2>')||childAutismMain.indexOf('Child Pre-Booking Form')<childAutismMain.indexOf('Autism assessments for ages 2–17')||childAutismMain.indexOf('Child Pre-Booking Form')>childAutismMain.indexOf('Specialist pathway for ages 2–4')||!childAutismMain.includes('href="/child-pre-booking"')||!childAutismMain.includes('<strong>Age:</strong> 2–17 years.')||(childAutismMain.match(/class="section early-years-feature"/g)||[]).length!==1)throw Error('Child autism age range or pre-booking pathway is unclear');
+const childSections=[...childAutismMain.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/g)].map(m=>m[0]);
+const [,childIntro,childEarlyYears]=childSections;
+if(!childIntro?.includes('class="split"')||!childIntro.includes('aged 2–17</h2>')||
+   !childIntro.includes('href="/child-pre-booking" data-link>Child Pre-Booking Form</a>')||
+   childIntro.indexOf('aged 2–17')>childIntro.indexOf('Child Pre-Booking Form')||
+   !childEarlyYears?.includes('Joint face-to-face assessment for under-fives')||
+   !childEarlyYears.includes('For children aged 2–4')||!childEarlyYears.includes('Child Pre-Booking Form')||
+   !childAutismMain.includes('<strong>Age:</strong> 2–17 years.')||
+   (childAutismMain.match(/class="section early-years-feature"/g)||[]).length!==1)
+   throw Error('Child Autism must explain ages 2–17 and offer pre-booking before the 2–4 specialist panel.');
 await writeFile('portal/generated-page-inventory.json',JSON.stringify(pageInventory));
 const schemaFunction=a4WithLocations.slice(a4WithLocations.indexOf('function buildSeoGraph('),a4WithLocations.indexOf('function updateSeo('));
 const makeProfileGraph=new Function('liveOrigin',schemaFunction+'\nreturn buildSeoGraph;')(canonical);

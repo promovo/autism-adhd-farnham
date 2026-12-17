@@ -191,6 +191,7 @@ for(const [path,p] of Object.entries(locationPages)){
  if(!group[1].some(x=>x[0]===path))group[1].push([path,p.name]);
 }
 export const pageDates={
+  "/child-autism-assessment": "2026-12-17",
   "/": "2026-12-15",
   "/our-team": "2026-12-15",
   "/lisa-mayatt": "2026-12-15",

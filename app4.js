@@ -40,7 +40,7 @@ const seoMeta={
 '/adult-autism-assessment':{title:'Private Adult Autism Assessment | Farnham, Surrey',description:'Private adult autism assessment in Farnham, with face-to-face appointments, specialist clinicians and a report. Serving Guildford and nearby areas.',canonical:'/adult-autism-assessment'},
 '/adult-adhd-assessment':{title:'Private Adult ADHD Assessment | Farnham, Surrey',description:'Private adult ADHD assessment in Farnham, Surrey. Face-to-face clinical assessment, comprehensive written report; no medication prescribing.',canonical:'/adult-adhd-assessment'},
 '/combined-adult-autism-adhd-assessment':{title:'Combined Adult Autism & ADHD Assessment | Farnham',description:'Combined autism and ADHD assessment for adults at our Farnham clinic. One integrated pathway, £2,995; see fees and inclusions.',canonical:'/combined-adult-autism-adhd-assessment'},
-'/child-autism-assessment':{title:'Private Child Autism Assessment | Farnham, Surrey',description:'Private autism assessments for children and young people aged 2–17 at our Farnham clinic, welcoming families from across the UK.',canonical:'/child-autism-assessment'},
+'/child-autism-assessment':{title:'Private Child Autism Assessment (2–17) | Farnham, Surrey',description:'Private autism assessments for ages 2–17 in Farnham, Surrey. Each assessment includes a face-to-face appointment, a detailed report and a feedback call.',canonical:'/child-autism-assessment'},
 '/child-adhd-assessment':{title:'Private Child ADHD Assessment | Farnham, Surrey',description:'Private ADHD assessments for children aged 5+ at our Farnham clinic, with experienced clinicians, a comprehensive written report.',canonical:'/child-adhd-assessment'},
 '/combined-child-autism-adhd-assessment':{title:'Combined Child Autism & ADHD Assessment | Farnham',description:'Combined autism and ADHD assessment for children aged 5+ at our Farnham clinic. One integrated pathway, £2,995; see fees and inclusions.',canonical:'/combined-child-autism-adhd-assessment'},
 '/autism-adhd-women':{title:'Autism & ADHD in Women and Girls | Farnham Assessments',description:'Specialist recognition of masking, subtle presentation and later recognition of Autism and ADHD in women and girls.',canonical:'/autism-adhd-women'},
@@ -234,7 +234,7 @@ const pdaInclusiveRoutes=new Set([
  '/adult-autism-assessment','/child-autism-assessment',
  '/combined-adult-autism-adhd-assessment','/combined-child-autism-adhd-assessment'
 ]);
-// The dedicated Child Autism page has its own 2–17 pathway section in its template.
+// The dedicated Child Autism page already includes this panel in its prerendered HTML.
 const earlyYearsRoutes=new Set(['/child-young-person-assessments']);
 function appendClinicallyReviewedDetails(path){
   const app=document.getElementById('app');
@@ -243,20 +243,7 @@ function appendClinicallyReviewedDetails(path){
   // not in a catch-all information box on the homepage.
   if(earlyYearsRoutes.has(path)){
     const firstContent=app.querySelector('.page-hero')?.nextElementSibling;
-    const underFiveSection=`<section class="section early-years-feature">
-      <div class="early-years-feature-card">
-        <div class="eyebrow">Specialist autism assessments · ages 2–4</div>
-        <h2>Joint face-to-face assessment for under-fives</h2>
-        <div class="early-years-feature-body">
-          <p>For children aged 2–4, our autism pathway includes a joint face-to-face appointment with a paediatrician and a speech and language therapist, with wider multidisciplinary input where appropriate.</p>
-          <p>We consider communication, development, strengths and support needs, and provide practical recommendations for families and early-years settings.</p>
-        </div>
-        <div class="cta-row early-years-feature-actions">
-          <a class="btn" href="/child-pre-booking" data-link>Child Pre-Booking Form</a>
-          ${path==='/child-young-person-assessments'?'<a class="btn btn-outline" href="/child-autism-assessment" data-link>Explore Child Autism Assessment</a>':''}
-        </div>
-      </div>
-    </section>`;
+    const underFiveSection=earlyYearsFeatureFor(path);
     (firstContent||app).insertAdjacentHTML(firstContent?'afterend':'beforeend',underFiveSection);
   }
 
