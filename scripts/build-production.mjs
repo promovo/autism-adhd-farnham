@@ -171,14 +171,18 @@ const routeContent=new Function([a1,a2,a3,a4WithDirectory.slice(0,a4WithDirector
 const childAutismMain=routeContent['/child-autism-assessment'];
 const childSections=[...childAutismMain.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/g)].map(m=>m[0]);
 const [,childIntro,childEarlyYears]=childSections;
-if(!childIntro?.includes('class="split"')||!childIntro.includes('<span style="white-space:nowrap">aged 2–17</span></h2>')||
+if(!childIntro?.includes('class="split"')||!childIntro.includes('<span style="white-space:nowrap;font:inherit!important;letter-spacing:inherit">aged 2–17</span></h2>')||
    !childIntro.includes('href="/child-pre-booking" data-link>Child Pre-Booking Form</a>')||
    childIntro.indexOf('aged 2–17')>childIntro.indexOf('Child Pre-Booking Form')||
    !childEarlyYears?.includes('Joint face-to-face assessment for under-fives')||
-   !childEarlyYears.includes('For children aged 2–4')||!childEarlyYears.includes('Child Pre-Booking Form')||
+   !childEarlyYears.includes('For children aged 2–4')||
+   !childEarlyYears.includes('<a class="btn" href="/child-pre-booking" data-link>Child Pre-Booking Form</a>')||
+   !childEarlyYears.includes('<a class="btn btn-outline" href="/autism-assessment-under-fives" data-link>Assessments for ages 2–4</a>')||
+   childEarlyYears.indexOf('Child Pre-Booking Form')>childEarlyYears.indexOf('Assessments for ages 2–4')||
+   childAutismMain.split('href="/autism-assessment-under-fives"').length!==2||
    !childAutismMain.includes('<strong>Age:</strong> 2–17 years.')||
    (childAutismMain.match(/class="section early-years-feature"/g)||[]).length!==1)
-   throw Error('Child Autism must explain ages 2–17 and offer pre-booking before the 2–4 specialist panel.');
+   throw Error('Child Autism needs the 2–17 introduction and booking link, then both booking and assessment buttons in the 2–4 panel.');
 await writeFile('portal/generated-page-inventory.json',JSON.stringify(pageInventory));
 const schemaFunction=a4WithLocations.slice(a4WithLocations.indexOf('function buildSeoGraph('),a4WithLocations.indexOf('function updateSeo('));
 const makeProfileGraph=new Function('liveOrigin',schemaFunction+'\nreturn buildSeoGraph;')(canonical);
