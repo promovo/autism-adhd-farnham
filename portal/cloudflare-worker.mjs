@@ -89,16 +89,30 @@ const accountUrl=role=>web+(role==='agency'?'promovo-admin':'site'+'admin');
 const accountMailReady=env=>!!env.SITEADMIN_BREVO_API_KEY&&env.SITEADMIN_NOTIFICATION_SENDER==='info@promovo.co.uk';
 // Only an authorised client event reaches this function. Keep the notice separate
 // from the client email; never copy a token, URL with a token, or password.
-async function sendSecurityAlert(env,address,event,delivery=''){
- if(!accountMailReady(env))return;
+async function sendSecurityAlert(env,address,event,delivery='',siteKey='farnham'){
+ if(!accountMailReady(env))return false;
  const labels={'activation-requested':'Account activation link requested','reset-requested':'Password reset link requested','activated':'Account activated successfully','reset-completed':'Password reset completed','password-changed':'Password changed successfully','setup-completed':'Account password setup completed'};
- const label=labels[event];if(!label||typeof address!=='string'||address.length>254||!/^\S+@\S+\.\S+$/.test(address))return;
- const timestamp=new Date().toISOString(),site='Autism & ADHD Assessments Farnham',url=accountUrl('client'),mailStatus={accepted:'Client email accepted by provider (delivery not confirmed)',rejected:'Client email rejected by provider',uncertain:'Client email delivery uncertain'}[delivery]||'';
+ const label=Object.hasOwn(labels,event)?labels[event]:null;if(!label||typeof address!=='string'||address.length>254||!/^\S+@\S+\.\S+$/.test(address))return false;
+ const identity=siteKey==='aisling'?{site:'Oncology Massage Care',short:'Oncology Massage Care',url:'https://oncology-massage-care-c6fe651e59e6.spring-glitter-a4eb.workers.dev/siteadmin'}:{site:'Autism & ADHD Assessments Farnham',short:'Farnham',url:accountUrl('client')};
+ const timestamp=new Date().toISOString(),{site,url}=identity,mailStatus={accepted:'Client email accepted by provider (delivery not confirmed)',rejected:'Client email rejected by provider',uncertain:'Client email delivery uncertain'}[delivery]||'';
  const textContent=['SiteAdmin security notification',label,'Client email: '+address,'Website: '+site+' ('+url+')','Date/time (UTC): '+timestamp,mailStatus,'No password or secure account link is included.'].filter(Boolean).join('\n');
  try{
-  const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.SITEADMIN_BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},body:JSON.stringify({sender:{email:'info@promovo.co.uk',name:'Promovo | SiteAdmin Security'},to:[{email:'info@promovo.co.uk'}],subject:'SiteAdmin security: '+label+' — Farnham',textContent,tags:['siteadmin-security-alert',event]}),redirect:'manual',signal:AbortSignal.timeout(4000)});
-  const b=await r.json().catch(()=>null);if(!r.ok||!b?.messageId)console.warn('SiteAdmin security alert not accepted:',event,r.status);
- }catch(e){console.warn('SiteAdmin security alert delivery uncertain:',event,e?.name||'Error')}
+  const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.SITEADMIN_BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},body:JSON.stringify({sender:{email:'info@promovo.co.uk',name:'Promovo | SiteAdmin Security'},to:[{email:'info@promovo.co.uk'}],subject:'SiteAdmin security: '+label+' — '+identity.short,textContent,tags:['siteadmin-security-alert',event]}),redirect:'manual',signal:AbortSignal.timeout(4000)});
+  const b=await r.json().catch(()=>null);if(!r.ok||!b?.messageId){console.warn('SiteAdmin security alert not accepted:',event,r.status);return false}return true;
+ }catch(e){console.warn('SiteAdmin security alert delivery uncertain:',event,e?.name||'Error');return false}
+}
+// Dedicated alert-only credential: the receiving endpoint stores only a digest.
+const aislingAlertDigest='12da0757ca3e8a3967e41ad70e82bb62441700e4a895758fd292dbb741092dd5';
+async function receiveAislingSecurityAlert(req,env,secret){
+ if(req.method!=='POST'||portalMode!=='client')return response(405,'Unavailable');
+ const raw=req.headers.get('x-siteadmin-alert-key')||'';
+ if(!/^[a-f0-9]{64}$/.test(raw)||!await equal(await setupHash(raw),aislingAlertDigest))return response(403,'Forbidden');
+ if(!env.WORKSPACE_DB||!accountMailReady(env))return response(503,'Unavailable');
+ const fields=await body(req),address=(fields.get('email')||'').trim().toLowerCase(),event=fields.get('event');
+ if(!['activation-requested','reset-requested','activated','reset-completed','password-changed'].includes(event)||address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))return response(400,'Invalid event');
+ if(!await accountAddressAllowed(env.WORKSPACE_DB,secret,'aisling-alert:'+event+':'+address))return response(429,'Too many events');
+ const sent=await sendSecurityAlert(env,address,event,'','aisling');
+ return response(sent?200:503,sent?'Accepted':'Unable to confirm notification');
 }
 function accountEmail(type,link,role){
  const invite=type==='invite',title=invite?'Welcome to SiteAdmin':'Reset your password',action=invite?'Set up my account':'Choose a new password',intro=invite?'Your private website and marketing workspace is ready. Create your password using the secure link below, then sign in with your invited email address.':'We received a request to reset the password for your SiteAdmin account. Use the secure link below to choose a new password.';
@@ -214,6 +228,7 @@ export default {async fetch(req,env){
   if(portalMode==='agency'&&((!agencyReady&&!centralConfigured(env))||!env.WORKSPACE_DB))return response(503,page('Management locked','<main class="login"><div class="loginbox">'+brand+'<h1>Management access not configured</h1><p>Contact the website administrator.</p></div></main>'));
   if(req.method==='GET'&&path==='/')return redirect(base);
   if(req.method==='GET'&&path===base+'/account-privacy')return response(200,accountScreen(page,'Account privacy & security','How we use account information in your private SiteAdmin workspace.','<h2>What we use</h2><p>Your business email address, account permissions, authentication events and business workspace activity are used to provide access, support and maintain security. Promovo receives security notifications when an authorised client requests an account link, activates an account or successfully resets or changes a password. These notifications never contain passwords or secure account links. Passwords are handled by our authentication provider; Promovo does not receive your chosen password by email.</p><h2>Service providers</h2><p>SiteAdmin uses Cloudflare for hosting and workspace records, Supabase for account authentication, and Brevo for account emails. Access is restricted by your individual account and workspace permissions.</p><h2>Your choices</h2><p>Account emails are service communications, separate from optional marketing. To request access, correction, deletion or assistance with your business account, contact info@promovo.co.uk. Sign out when using a shared device. Never include patient, diagnostic or clinical information in this workspace.</p><p><a href="'+web+'privacy-policy/">Clinic website privacy policy</a></p><p><a href="'+base+'">Return to SiteAdmin</a></p>'));
+  if(path===base+'/internal-security-alert')return receiveAislingSecurityAlert(req,env,secret);
   if(req.method==='GET'&&path===base+'/account-ui.js')return response(200,accountScript,{'Content-Type':'application/javascript; charset=utf-8'});
   if((path===base+'/forgot-password'||(portalMode==='client'&&path===base+'/create-account'))&&centralConfigured(env)&&env.WORKSPACE_DB){
    const creating=path===base+'/create-account';
