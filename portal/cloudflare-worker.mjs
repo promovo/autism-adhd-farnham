@@ -130,7 +130,7 @@ async function deliverWorkspaceLink(req,env,secret){
  const welcome=kind==='welcome',action=welcome?'Set up your account':'Reset your password';
  const link=site.origin+'/siteadmin#setup='+kind+'.'+token;
  const title=site.name+' | SiteAdmin';
- const note='This single-use link expires in 60 minutes. Choose a password of at least 12 characters. If the link expires, request a new one from SiteAdmin.';
+ const note=(welcome?'Your email address is already authorised. Set your password now without waiting for approval. This single-use link expires in 48 hours.':'This single-use link expires in 60 minutes.')+' Choose a password of at least 12 characters. If the link expires, request a new one from SiteAdmin.';
  const help='If you did not request this email, ignore it. For help, contact info@promovo.co.uk.';
  const mail={sender:{email:'info@promovo.co.uk',name:'Promovo | SiteAdmin'},to:[{email:address,contactPixelTrackingConsent:false}],subject:action+' – '+title,textContent:[title,action,link,note,help].join('\n\n'),htmlContent:'<div style="font:16px/1.6 Arial;color:#112947"><h2>'+esc(title)+'</h2><p>'+note+'</p><p><a style="display:inline-block;background:#006f70;color:white;padding:12px 20px;border-radius:8px" href="'+esc(link)+'">'+action+'</a></p><p>'+help+'</p></div>',tags:['siteadmin-'+kind]};
  let delivery='uncertain';
